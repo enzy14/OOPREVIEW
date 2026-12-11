@@ -1,0 +1,2260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT 214 OOP1 — Interactive Sticky Notes Exam Reviewer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-desk: #f4efe6;
+      --bg-desk-dot: #dfd6c7;
+      --ink-main: #1e293b;
+      --ink-muted: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink-main);
+      background-color: var(--bg-desk);
+      background-image: radial-gradient(var(--bg-desk-dot) 1.25px, transparent 1.25px);
+      background-size: 22px 22px;
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    .font-hand {
+      font-family: 'Caveat', cursive;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Sticky Note Palette & Paper Texture */
+    .sticky-card {
+      position: relative;
+      border-radius: 6px 14px 10px 8px;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+      box-shadow:
+        0 4px 10px rgba(15, 23, 42, 0.08),
+        0 1px 2px rgba(15, 23, 42, 0.06),
+        inset 0 -14px 22px -18px rgba(15, 23, 42, 0.14);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+
+    .sticky-card::before {
+      content: "";
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 54px;
+      height: 12px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.52);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .sticky-card:hover {
+      transform: translateY(-4px) rotate(0deg) !important;
+      box-shadow:
+        0 14px 24px rgba(15, 23, 42, 0.13),
+        0 3px 6px rgba(15, 23, 42, 0.08),
+        inset 0 -14px 22px -18px rgba(15, 23, 42, 0.16);
+    }
+
+    .tilt-a { transform: rotate(-0.6deg); }
+    .tilt-b { transform: rotate(0.65deg); }
+    .tilt-c { transform: rotate(-0.35deg); }
+    .tilt-d { transform: rotate(0.45deg); }
+
+    .note-yellow {
+      background: linear-gradient(180deg, #fef9c3 0%, #fef08a 100%);
+      --badge-bg: rgba(161, 98, 7, 0.12);
+      --badge-text: #854d0e;
+      --accent-border: #eab308;
+    }
+
+    .note-sky {
+      background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
+      --badge-bg: rgba(3, 105, 161, 0.12);
+      --badge-text: #075985;
+      --accent-border: #0ea5e9;
+    }
+
+    .note-mint {
+      background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%);
+      --badge-bg: rgba(21, 128, 61, 0.12);
+      --badge-text: #166534;
+      --accent-border: #22c55e;
+    }
+
+    .note-coral {
+      background: linear-gradient(180deg, #ffe4e6 0%, #fecdd3 100%);
+      --badge-bg: rgba(190, 18, 60, 0.12);
+      --badge-text: #9f1239;
+      --accent-border: #f43f5e;
+    }
+
+    .note-lavender {
+      background: linear-gradient(180deg, #f3e8ff 0%, #e9d5ff 100%);
+      --badge-bg: rgba(107, 33, 168, 0.12);
+      --badge-text: #6b21a8;
+      --accent-border: #a855f7;
+    }
+
+    .note-peach {
+      background: linear-gradient(180deg, #ffedd5 0%, #fed7aa 100%);
+      --badge-bg: rgba(194, 65, 12, 0.12);
+      --badge-text: #9a3412;
+      --accent-border: #f97316;
+    }
+
+    .category-pill {
+      background-color: var(--badge-bg);
+      color: var(--badge-text);
+    }
+
+    /* Compact vs Expanded Body inside Grid */
+    .note-body.compact-mode {
+      max-height: 225px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .note-body.compact-mode::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 44px;
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.72));
+      pointer-events: none;
+    }
+
+    /* Tables & Code inside notes */
+    .note-table-wrap {
+      overflow-x: auto;
+      margin: 8px 0;
+      border-radius: 8px;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .note-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+
+    .note-table th {
+      background: rgba(15, 23, 42, 0.09);
+      color: #0f172a;
+      font-weight: 700;
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.14);
+    }
+
+    .note-table td {
+      padding: 5.5px 8px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      vertical-align: top;
+    }
+
+    .note-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .note-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      line-height: 1.45;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 9px 11px;
+      border-radius: 8px;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 8px 0;
+      border: 1px solid rgba(15, 23, 42, 0.2);
+    }
+
+    .inline-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78em;
+      background: rgba(255, 255, 255, 0.75);
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+    }
+
+    .flow-diagram {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px dashed rgba(15, 23, 42, 0.28);
+      border-radius: 8px;
+      padding: 7px 10px;
+      margin: 7px 0;
+      color: #0f172a;
+      font-weight: 600;
+      overflow-x: auto;
+    }
+
+    .answer-reveal-box {
+      background: rgba(255, 255, 255, 0.85);
+      border-left: 3.5px solid #16a34a;
+      border-radius: 6px;
+      padding: 7px 10px;
+      margin-top: 6px;
+      font-size: 0.82rem;
+    }
+
+    /* Custom Scrollbar for Focus Spotlight */
+    .spotlight-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .spotlight-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.06);
+      border-radius: 999px;
+    }
+    .spotlight-scroll::-webkit-scrollbar-thumb {
+      background: rgba(15, 23, 42, 0.22);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-300 selection:text-slate-900">
+
+  <!-- Toast / Status Banner (replaces alert()) -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl bg-slate-900 text-white px-4 py-2.5 text-sm font-medium shadow-xl border border-slate-700">
+    <span id="toastMessage">Copied!</span>
+  </div>
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-[#f4efe6]/92 border-b border-stone-300/80 shadow-xs">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2">
+      <!-- Row 1: Compact Title + Action Buttons -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-300 text-slate-900 border border-amber-400">
+            IT 214 OOP1
+          </span>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight truncate flex items-center gap-1.5">
+            <span>Sticky Notes Reviewer</span>
+            <span class="font-hand text-lg sm:text-xl text-amber-700 font-bold leading-none">Exam Ed.</span>
+          </h1>
+          <span class="hidden xl:inline text-[11px] font-medium text-stone-500 truncate">
+            • OOP_Complete_Exam_Reviewer.pdf (30p)
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button id="toggleExpandAllBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold bg-white hover:bg-stone-100 text-slate-800 border border-stone-300 transition cursor-pointer">
+            Expand All
+          </button>
+          <button id="toggleAllAnswersBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-900 border border-amber-500/40 transition cursor-pointer">
+            Reveal Answers
+          </button>
+          <button id="resetProgressBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold bg-stone-200 hover:bg-stone-300 text-slate-800 border border-stone-300 transition cursor-pointer">
+            Reset Marks
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: Compact Search + Counters -->
+      <div class="mt-1.5 flex items-center gap-2 justify-between">
+        <div class="relative flex-1 max-w-sm">
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search terms, classes, SQL, listeners, Q1–Q30..."
+            class="w-full pl-8 pr-7 py-1 rounded-lg bg-white border border-stone-300 text-xs text-slate-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400"
+          />
+          <svg class="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+          </svg>
+          <button id="clearSearchBtn" type="button" title="Clear search" class="hidden text-stone-400 hover:text-slate-700 absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold px-1 rounded cursor-pointer">
+            ✕
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 text-[11px] font-semibold text-stone-600 shrink-0">
+          <span id="visibleCountLabel" class="hidden sm:inline">Showing 0 sticky notes</span>
+          <span id="studiedCountLabel" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+            0 studied
+          </span>
+        </div>
+      </div>
+
+      <!-- Row 3: Compact Category Filter Strip -->
+      <nav id="categoryFilters" aria-label="Topic categories" class="mt-1.5 flex items-center gap-1 overflow-x-auto pb-0.5">
+        <!-- Populated by JS -->
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Sticky Notes Board -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4">
+    <div id="notesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-start">
+      <!-- Sticky note cards rendered here -->
+    </div>
+
+    <div id="emptyState" class="hidden text-center py-16 px-6 rounded-2xl bg-white/80 border border-stone-300 mt-4">
+      <p class="font-hand text-3xl text-slate-800 font-bold">No matching sticky notes found!</p>
+      <p class="text-sm text-stone-600 mt-1">Try clearing your search filter or choosing another topic tab.</p>
+      <button id="resetFiltersBtn" type="button" class="mt-4 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-semibold text-sm cursor-pointer">
+        Show All Sticky Notes
+      </button>
+    </div>
+  </main>
+
+  <!-- Expanded Focus Spotlight Modal -->
+  <div id="focusModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slate-950/70 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="spotlightTitle">
+    <div id="spotlightCard" class="w-full max-w-4xl max-h-[90vh] rounded-2xl shadow-2xl border border-slate-900/15 flex flex-col overflow-hidden transition-all">
+      <!-- Spotlight Top Bar -->
+      <div class="px-5 sm:px-7 py-4 bg-white/75 backdrop-blur-xs border-b border-slate-900/10 flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="spotlightCategory" class="category-pill px-2.5 py-1 rounded-full text-xs font-bold"></span>
+          <span id="spotlightPages" class="text-xs font-semibold text-stone-600 bg-white/80 px-2.5 py-1 rounded-full border border-stone-300/70"></span>
+          <span id="spotlightPosition" class="text-xs font-bold text-slate-700"></span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="spotlightStudiedBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-emerald-50 text-slate-800 border border-stone-300 transition cursor-pointer">
+            Mark Studied
+          </button>
+          <button id="closeSpotlightBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer">
+            Close (Esc)
+          </button>
+        </div>
+      </div>
+
+      <!-- Spotlight Scrollable Body -->
+      <div class="p-5 sm:p-7 overflow-y-auto spotlight-scroll flex-1 bg-white/45">
+        <h2 id="spotlightTitle" class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight"></h2>
+        <p id="spotlightSubtitle" class="font-hand text-xl sm:text-2xl text-slate-700 font-bold mt-0.5"></p>
+        <div id="spotlightContent" class="mt-4 text-sm text-slate-800 space-y-3"></div>
+      </div>
+
+      <!-- Spotlight Footer Navigation -->
+      <div class="px-5 sm:px-7 py-3.5 bg-white/80 border-t border-slate-900/10 flex items-center justify-between gap-3">
+        <button id="prevCardBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white hover:bg-stone-100 text-slate-900 border border-stone-300 shadow-2xs transition cursor-pointer">
+          ← Previous Note
+        </button>
+        <span class="hidden sm:inline text-xs text-stone-600 font-medium">
+          Tip: Use <kbd class="px-1.5 py-0.5 rounded bg-stone-200 text-slate-800 font-mono-code text-[11px]">←</kbd> and <kbd class="px-1.5 py-0.5 rounded bg-stone-200 text-slate-800 font-mono-code text-[11px]">→</kbd> arrow keys to flip cards
+        </span>
+        <button id="nextCardBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-2xs transition cursor-pointer">
+          Next Note →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "it214_oop_sticky_studied_v1";
+
+      const CATEGORIES = [
+        { id: "all", label: "All Sticky Notes" },
+        { id: "guide", label: "How to Use & Coverage" },
+        { id: "swing", label: "Lesson 5: Swing GUI" },
+        { id: "jdbc", label: "Lesson 8: JDBC & System Design" },
+        { id: "poly", label: "Polymorphism & Interfaces" },
+        { id: "io", label: "Streams & File I/O" },
+        { id: "cram", label: "Comparisons & Cram Sheet" },
+        { id: "exam", label: "Practice Exam & Key" }
+      ];
+
+      // Exhaustive sticky notes covering every single page, table, code snippet, and exam item in OOP_Complete_Exam_Reviewer.pdf
+      const STICKY_NOTES = [
+        // ================= HOW TO USE & SOURCE COVERAGE (Pages 1–2) =================
+        {
+          id: "guide-how-to-use",
+          category: "guide",
+          categoryLabel: "How to Use & Coverage",
+          color: "note-yellow",
+          tilt: "tilt-a",
+          pages: "Pages 1–2",
+          title: "How to Use This Reviewer & Quick Map",
+          subtitle: "Study strategy + big-picture map of the entire exam",
+          contentHtml: `
+            <p><strong>How to use this reviewer:</strong></p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li>Read the short explanation first, then memorize the technical term in <strong>bold</strong>.</li>
+              <li>Use the comparison tables to distinguish concepts that look similar.</li>
+              <li>Trace each code example and identify what every important line does.</li>
+              <li>Answer the practice test without looking at the answer key, then review mistakes.</li>
+            </ul>
+            <p class="mt-2 font-semibold">Quick Map:</p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>GUI:</strong> How users interact with a Java program through visual components.</li>
+              <li><strong>JDBC/System Design:</strong> How Java connects to MySQL and how an application is organized.</li>
+              <li><strong>Inheritance/Polymorphism:</strong> How classes reuse and specialize behavior.</li>
+              <li><strong>File I/O:</strong> How a Java program reads and writes data in files.</li>
+            </ul>
+          `
+        },
+        {
+          id: "guide-coverage",
+          category: "guide",
+          categoryLabel: "How to Use & Coverage",
+          color: "note-sky",
+          tilt: "tilt-b",
+          pages: "Page 2",
+          title: "Contents, Source Coverage & Source Note",
+          subtitle: "Mapping OOP_Complete_Exam_Reviewer.pdf back to OOP(1).pdf (89 pages)",
+          contentHtml: `
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr>
+                    <th>Section</th>
+                    <th>Original OOP(1).pdf Pages</th>
+                    <th>What to Study</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Lesson 5 - Basic GUI using AWT/Swing</strong></td>
+                    <td>Pages 1–15</td>
+                    <td>Swing components, component hierarchy, events/listeners, text fields, buttons, lists, key events, layout managers, JFrame and GUI construction.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Lesson 8 - JDBC and System Design Principles</strong></td>
+                    <td>Pages 16–27</td>
+                    <td>JDBC purpose and architecture, driver types, connection workflow, CRUD, PreparedStatement, UML, MVC, DAO, Student Information System.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Polymorphism, Abstract Classes and Interfaces</strong></td>
+                    <td>Pages 28–57</td>
+                    <td>Superclass references, runtime polymorphism, abstract classes/methods, interfaces, implementation, inheritance rules and comparisons.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Streams and File I/O</strong></td>
+                    <td>Pages 58–89</td>
+                    <td>Input/output streams, text and binary files, PrintWriter, BufferedReader, StringTokenizer, DataInputStream/OutputStream and File class.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="mt-2 text-xs"><strong>Source note:</strong> Follows the terminology and examples in the uploaded 89-page lecture PDF (<span class="inline-code">OOP(1).pdf</span>). Some slides in the original are image/demo slides with little or no extractable text; where exact slide code or output was not readable in the source text, only concepts supported by readable material are explained.</p>
+          `
+        },
+
+        // ================= LESSON 5: SWING GUI & EVENT HANDLING (Pages 3–6) =================
+        {
+          id: "swing-overview-hierarchy",
+          category: "swing",
+          categoryLabel: "Lesson 5: Swing GUI",
+          color: "note-mint",
+          tilt: "tilt-c",
+          pages: "Page 3 • Lesson 5 (Pages 1–15)",
+          title: "1–2. Overview of Swing & Component Hierarchy",
+          subtitle: "Portability, core terminology & Container methods",
+          contentHtml: `
+            <p>A <strong>Graphical User Interface (GUI)</strong> lets a user interact with a program through visible components such as labels, text fields, buttons, lists, and windows. <strong>Swing</strong> components are implemented in Java and provide greater portability and flexibility than the original GUI components in the <span class="inline-code">java.awt</span> package.</p>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Term</th><th>Meaning</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>AWT</strong></td><td>Abstract Window Toolkit; original Java GUI component package, commonly associated with <span class="inline-code">java.awt</span>.</td></tr>
+                  <tr><td><strong>Swing</strong></td><td>Java GUI component library in <span class="inline-code">javax.swing</span>; provides portable and flexible components.</td></tr>
+                  <tr><td><strong>Component</strong></td><td>A visual GUI element, such as a button or label.</td></tr>
+                  <tr><td><strong>Container</strong></td><td>A component that manages a collection of related components.</td></tr>
+                  <tr><td><strong>JComponent</strong></td><td>Swing base class in the hierarchy shown in the lecture.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flow-diagram">Object → Component (java.awt) → Container (java.awt) → JComponent (javax.swing)</div>
+            <p><span class="inline-code">Object</span> is the superclass of the Java class hierarchy. <span class="inline-code">Component</span> extends <span class="inline-code">Object</span>; <span class="inline-code">Container</span> extends <span class="inline-code">Component</span>; and <span class="inline-code">JComponent</span> extends <span class="inline-code">Container</span>. Two highlighted <span class="inline-code">Container</span> methods:</p>
+            <ul class="list-disc pl-5 space-y-1 mt-1">
+              <li><span class="inline-code">add()</span> — attaches a component to the container/content pane.</li>
+              <li><span class="inline-code">setLayout()</span> — specifies the layout manager used to position and size components.</li>
+            </ul>
+          `
+        },
+        {
+          id: "swing-common-jlabel",
+          category: "swing",
+          categoryLabel: "Lesson 5: Swing GUI",
+          color: "note-yellow",
+          tilt: "tilt-d",
+          pages: "Pages 3–4",
+          title: "3–4. Common Swing Components & JLabel Details",
+          subtitle: "All 10 core Swing components + JLabel alignment, icons & tooltips",
+          contentHtml: `
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Component</th><th>Purpose / Use</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><span class="inline-code">JLabel</span></td><td>Displays a single line of read-only text, an image, or both. Often provides instructions or information.</td></tr>
+                  <tr><td><span class="inline-code">JTextField</span></td><td>Single-line area where the user can type text or the program can display text.</td></tr>
+                  <tr><td><span class="inline-code">JPasswordField</span></td><td>Single-line password field; hides the actual characters being entered.</td></tr>
+                  <tr><td><span class="inline-code">JButton</span></td><td>Button clicked by the user to trigger a specific action. Can display text or an icon.</td></tr>
+                  <tr><td><span class="inline-code">JCheckBox</span></td><td>Two-state selected/not-selected component. Multiple independent choices may be selected.</td></tr>
+                  <tr><td><span class="inline-code">JRadioButton</span></td><td>Two-state button, normally placed in a group so only one option is selected at a time.</td></tr>
+                  <tr><td><span class="inline-code">JComboBox</span></td><td>Drop-down list from which the user makes a single selection; items have zero-based indexes.</td></tr>
+                  <tr><td><span class="inline-code">JList</span></td><td>Displays a list from which the user may select one or more items.</td></tr>
+                  <tr><td><span class="inline-code">JTextArea</span></td><td>Displays multiple lines of text and may allow editing.</td></tr>
+                  <tr><td><span class="inline-code">JPanel</span></td><td>Container in which components can be placed and organized.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="mt-2 font-semibold">JLabel Details:</p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><span class="inline-code">JLabel</span> is a subclass of <span class="inline-code">JComponent</span> and provides text instructions/information.</li>
+              <li><span class="inline-code">setText()</span> sets the displayed text; <span class="inline-code">getText()</span> retrieves it.</li>
+              <li><span class="inline-code">setIcon()</span> specifies an icon; <span class="inline-code">getIcon()</span> retrieves it.</li>
+              <li><span class="inline-code">setToolTipText()</span> specifies a tooltip shown when the mouse cursor is positioned over the label.</li>
+              <li>An <strong>Icon</strong> is an object implementing the <span class="inline-code">Icon</span> interface. <span class="inline-code">ImageIcon</span> supports image formats such as <strong>PNG, GIF, JPEG and JPG</strong>.</li>
+              <li><span class="inline-code">SwingConstants</span> provides alignment constants such as <span class="inline-code">LEFT</span>. Horizontal alignment can be <span class="inline-code">LEFT</span>, <span class="inline-code">RIGHT</span> or <span class="inline-code">CENTER</span>; vertical alignment can be <span class="inline-code">TOP</span>, <span class="inline-code">BOTTOM</span> or <span class="inline-code">CENTER</span>.</li>
+              <li>By default, when a label contains both text and an image, the <strong>text appears to the right of the image</strong>.</li>
+            </ul>
+          `
+        },
+        {
+          id: "swing-buttons-checkbox-radio",
+          category: "swing",
+          categoryLabel: "Lesson 5: Swing GUI",
+          color: "note-sky",
+          tilt: "tilt-a",
+          pages: "Page 4",
+          title: "5. Buttons, JCheckBox & JRadioButton",
+          subtitle: "Action triggers, ItemEvent / ItemListener, and ButtonGroup",
+          contentHtml: `
+            <p>A button is a component that the user clicks to trigger an action. The lecture lists <strong>command buttons, check boxes, toggle buttons and radio buttons</strong>. <span class="inline-code">JButton</span> can display an <span class="inline-code">Icon</span>, and a rollover icon can be set with <span class="inline-code">setRolloverIcon()</span> (inherited from <span class="inline-code">AbstractButton</span>).</p>
+            <p class="mt-2"><strong>JCheckBox:</strong> Clicking it generates an <span class="inline-code">ItemEvent</span> that can be handled by an <span class="inline-code">ItemListener</span>. The listener implements <span class="inline-code">itemStateChanged()</span>. Appropriate when choices are independent, such as selecting several days.</p>
+            <p class="mt-2"><strong>JRadioButton:</strong> Has selected and deselected states. Radio buttons are normally grouped so only one can be selected at a time. A <span class="inline-code">ButtonGroup</span> maintains the logical relationship; the <span class="inline-code">ButtonGroup</span> itself is not displayed, only the individual <span class="inline-code">JRadioButton</span> components are visible.</p>
+            <pre class="note-code">ButtonGroup fontButton = new ButtonGroup();
+JRadioButton plainButton = new JRadioButton("Plain", true);
+JRadioButton boldButton = new JRadioButton("Bold", false);
+JRadioButton italicButton = new JRadioButton("Italic", false);
+fontButton.add(plainButton);
+fontButton.add(boldButton);
+fontButton.add(italicButton);</pre>
+          `
+        },
+        {
+          id: "swing-combobox-jlist",
+          category: "swing",
+          categoryLabel: "Lesson 5: Swing GUI",
+          color: "note-coral",
+          tilt: "tilt-b",
+          pages: "Page 4",
+          title: "6–7. JComboBox & JList Selection Modes",
+          subtitle: "Zero-based indexing, scrolling behavior & selection modes",
+          contentHtml: `
+            <p><strong>JComboBox:</strong> Sometimes called a drop-down list; normally allows one selection and generates <span class="inline-code">ItemEvent</span>s like <span class="inline-code">JCheckBox</span> and <span class="inline-code">JRadioButton</span>.</p>
+            <ul class="list-disc pl-5 space-y-1 mt-1">
+              <li>First item has index <strong>0</strong>, second index <strong>1</strong>, and so on.</li>
+              <li><span class="inline-code">setMaximumRowCount(n)</span> sets the maximum number of visible items when the list opens; a scrollbar is provided when necessary.</li>
+              <li><span class="inline-code">getSelectedIndex()</span> returns the selected item's index; <span class="inline-code">getSelectedItem()</span> gets the selected item.</li>
+              <li>Also mentions <span class="inline-code">getStateChange()</span> in the context of checking selected/deselected state for toggle-style items.</li>
+            </ul>
+            <pre class="note-code">String[] courses = {"BSIT", "BSE", "BSECE", "BSEE"};
+JComboBox&lt;String&gt; cbCourse = new JComboBox&lt;&gt;(courses);
+cbCourse.setMaximumRowCount(3);
+int index = cbCourse.getSelectedIndex();
+Object selected = cbCourse.getSelectedItem();</pre>
+            <p class="mt-2"><strong>JList:</strong> Displays a series of items for single or multiple selection. Unlike <span class="inline-code">JComboBox</span>, <span class="inline-code">JList</span> does <strong>not</strong> automatically provide a scrollbar when there are more items than visible rows; place it in a <span class="inline-code">JScrollPane</span>.</p>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Selection Mode</th><th>Meaning</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><span class="inline-code">SINGLE_SELECTION</span></td><td>Only one item may be selected at a time.</td></tr>
+                  <tr><td><span class="inline-code">SINGLE_INTERVAL_SELECTION</span></td><td>Several contiguous (adjacent) items may be selected.</td></tr>
+                  <tr><td><span class="inline-code">MULTIPLE_INTERVAL_SELECTION</span></td><td>Multiple selections are allowed without requiring one continuous interval.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          `
+        },
+        {
+          id: "swing-events-key-layouts",
+          category: "swing",
+          categoryLabel: "Lesson 5: Swing GUI",
+          color: "note-lavender",
+          tilt: "tilt-c",
+          pages: "Pages 5–6",
+          title: "8–10. Event Handling, KeyListener & Layout Managers",
+          subtitle: "Three event parts, two key tasks, all 11 listeners & layout rules",
+          contentHtml: `
+            <p>GUI programs are <strong>event-driven</strong> (mouse move/click, button click, typing in text field, menu selection, closing window). Event information is stored in an event object extending <span class="inline-code">AWTEvent</span> in <span class="inline-code">java.awt.event</span>.</p>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Part</th><th>Meaning</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Event source</strong></td><td>The GUI component with which the user interacts. Provides methods to register or unregister listeners.</td></tr>
+                  <tr><td><strong>Event object</strong></td><td>Encapsulates information about the event, including a reference to the source and event-specific information.</td></tr>
+                  <tr><td><strong>Event listener</strong></td><td>An object notified by the event source when an event occurs; listens and executes a response.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="mt-1.5 text-xs"><strong>Two key tasks:</strong> (1) register an event listener for the GUI component expected to generate the event; (2) implement the event-handling method(s), commonly called <strong>event handlers</strong>.</p>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Listener</th><th>Typical Role</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><span class="inline-code">ActionListener</span></td><td>Action events such as a button click.</td></tr>
+                  <tr><td><span class="inline-code">AdjustmentListener</span></td><td>Adjustment events, such as scrollbar adjustments.</td></tr>
+                  <tr><td><span class="inline-code">ComponentListener</span></td><td>Component movement, resizing, showing or hiding.</td></tr>
+                  <tr><td><span class="inline-code">ContainerListener</span></td><td>Components added to or removed from a container.</td></tr>
+                  <tr><td><span class="inline-code">FocusListener</span></td><td>Focus gained or lost.</td></tr>
+                  <tr><td><span class="inline-code">ItemListener</span></td><td>Item selection/state changes, such as checkbox or combo-box selection.</td></tr>
+                  <tr><td><span class="inline-code">KeyListener</span></td><td>Keyboard events (each method receives a <span class="inline-code">KeyEvent</span> argument).</td></tr>
+                  <tr><td><span class="inline-code">MouseListener</span></td><td>Mouse button and mouse-entry/exit events.</td></tr>
+                  <tr><td><span class="inline-code">MouseMotionListener</span></td><td>Mouse movement and dragging.</td></tr>
+                  <tr><td><span class="inline-code">TextListener</span></td><td>Text value changes in AWT text components.</td></tr>
+                  <tr><td><span class="inline-code">WindowListener</span></td><td>Window events.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="mt-2 font-semibold">KeyListener Methods:</p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><span class="inline-code">keyPressed()</span> — in response to pressing a key.</li>
+              <li><span class="inline-code">keyTyped()</span> — in response to typing a character; does <strong>not</strong> apply to action keys.</li>
+              <li><span class="inline-code">keyReleased()</span> — when a key is released after a key-press/typed event.</li>
+            </ul>
+            <div class="note-table-wrap mt-2">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Layout Manager</th><th>How It Arranges Components</th><th>Default Noted in Lecture</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><span class="inline-code">FlowLayout</span></td><td>Places components sequentially, generally left to right, in the order they were added.</td><td>Applet, Panel and JPanel.</td></tr>
+                  <tr><td><span class="inline-code">BorderLayout</span></td><td>Arranges components in <span class="inline-code">NORTH</span>, <span class="inline-code">SOUTH</span>, <span class="inline-code">EAST</span>, <span class="inline-code">WEST</span> and <span class="inline-code">CENTER</span> regions.</td><td>Content panes of JFrame and other windows; JApplets.</td></tr>
+                  <tr><td><span class="inline-code">GridLayout</span></td><td>Arranges components in rows and columns.</td><td>Not specified in the lecture excerpt.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          `
+        },
+        {
+          id: "swing-jframe-steps-demo",
+          category: "swing",
+          categoryLabel: "Lesson 5: Swing GUI",
+          color: "note-peach",
+          tilt: "tilt-d",
+          pages: "Page 6",
+          title: "11–13. JFrame, setBounds(), Build Steps & Registration GUI",
+          subtitle: "8-step GUI sequence, setBounds(x, y, width, height) & Student Registration example",
+          contentHtml: `
+            <pre class="note-code">JFrame frame = new JFrame("This is a Frame Title");
+frame.setSize(500, 400);
+frame.setVisible(true);
+frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+// setBounds(x, y, width, height): x, y = top-left corner; 3rd = width; 4th = height
+lblTitle.setBounds(220, 20, 300, 30);</pre>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Step</th><th>What to Do</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>1</strong></td><td>Provide a visual presentation/sketch of the intended output.</td></tr>
+                  <tr><td><strong>2</strong></td><td>Identify the Swing components needed.</td></tr>
+                  <tr><td><strong>3.1</strong></td><td>Create the class.</td></tr>
+                  <tr><td><strong>3.2</strong></td><td>Declare all Swing components.</td></tr>
+                  <tr><td><strong>3.3</strong></td><td>Construct each component using <span class="inline-code">new</span>.</td></tr>
+                  <tr><td><strong>3.4</strong></td><td>Position components using <span class="inline-code">setBounds()</span>.</td></tr>
+                  <tr><td><strong>3.5</strong></td><td>Add components to the JFrame/container using <span class="inline-code">add()</span>.</td></tr>
+                  <tr><td><strong>3.6</strong></td><td>After all components are constructed, positioned and added, set JFrame properties such as size, visibility, resizability and close operation.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="mt-2 text-xs"><strong>Important source reminder:</strong> Set the <strong>JFrame properties at the last part of the program</strong>, after all Swing components have been constructed, positioned and added, so the components are reflected on the frame.</p>
+            <p class="mt-2 font-semibold">Student Registration GUI Example Components:</p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><span class="inline-code">JLabel</span>s for title, name, password, course, gender, prepared school days and description.</li>
+              <li><span class="inline-code">JTextField</span> for the student's name; <span class="inline-code">JPasswordField</span> for the password.</li>
+              <li><span class="inline-code">JComboBox</span> for course choices (<span class="inline-code">BSIT, BSE, BSECE, BSEE, BSArchi</span>).</li>
+              <li><span class="inline-code">JRadioButton</span>s for Female and Male, grouped by <span class="inline-code">ButtonGroup</span> so only one can be selected.</li>
+              <li><span class="inline-code">JCheckBox</span>es for Monday through Friday; <span class="inline-code">JTextArea</span> for reason for choosing USTP; <span class="inline-code">JButton</span> for Submit Registration.</li>
+              <li>Uses <span class="inline-code">setLayout(null)</span>, positions each component with <span class="inline-code">setBounds()</span>, adds each component to the <span class="inline-code">JFrame</span>, then sets size, visibility, resizability and default close operation.</li>
+            </ul>
+          `
+        },
+
+        // ================= LESSON 8: JDBC & SYSTEM DESIGN (Pages 7–11) =================
+        {
+          id: "jdbc-purpose-drivers-workflow",
+          category: "jdbc",
+          categoryLabel: "Lesson 8: JDBC & System Design",
+          color: "note-sky",
+          tilt: "tilt-a",
+          pages: "Pages 7–8 • Lesson 8 (Pages 16–27)",
+          title: "1–4. JDBC Meaning, Driver Types, Workflow & Advantages",
+          subtitle: "Java Database Connectivity bridge, 4 driver types & 6 workflow steps",
+          contentHtml: `
+            <p><strong>JDBC</strong> means <strong>Java Database Connectivity</strong> — a Java API (Application Programming Interface) acting as a bridge between Java programs and databases so Java code can connect, execute SQL queries, retrieve results and manipulate data.</p>
+            <p class="mt-1.5 font-semibold">Purposes of JDBC:</p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li>Connect Java applications to databases such as MySQL, Oracle, SQL Server and PostgreSQL.</li>
+              <li>Execute SQL queries: <span class="inline-code">SELECT</span>, <span class="inline-code">INSERT</span>, <span class="inline-code">UPDATE</span> and <span class="inline-code">DELETE</span>.</li>
+              <li>Process results returned from the database; provide a standardized way to interact with relational databases.</li>
+            </ul>
+            <p class="mt-2"><strong>Architecture:</strong> The <strong>JDBC API</strong> provides methods to connect, send queries and process results; a <strong>JDBC Driver</strong> is a database-specific implementation converting Java calls into database calls.</p>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Driver Type</th><th>Name</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Type 1</strong></td><td>JDBC-ODBC Bridge</td></tr>
+                  <tr><td><strong>Type 2</strong></td><td>Native API Driver</td></tr>
+                  <tr><td><strong>Type 3</strong></td><td>Network Protocol Driver</td></tr>
+                  <tr><td><strong>Type 4</strong></td><td>Pure Java Driver; most common today (example: <strong>MySQL Connector/J</strong>).</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Order</th><th>Task</th><th>Typical Code / Object</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>1</strong></td><td>Load the database driver</td><td><span class="inline-code">Class.forName("com.mysql.cj.jdbc.Driver");</span></td></tr>
+                  <tr><td><strong>2</strong></td><td>Establish a connection</td><td><span class="inline-code">DriverManager.getConnection(url, username, password)</span></td></tr>
+                  <tr><td><strong>3</strong></td><td>Create a statement</td><td><span class="inline-code">Connection.createStatement()</span> or <span class="inline-code">prepareStatement()</span></td></tr>
+                  <tr><td><strong>4</strong></td><td>Execute SQL</td><td><span class="inline-code">executeQuery()</span> or <span class="inline-code">executeUpdate()</span></td></tr>
+                  <tr><td><strong>5</strong></td><td>Process results</td><td><span class="inline-code">ResultSet</span> and <span class="inline-code">rs.next()</span> for query results</td></tr>
+                  <tr><td><strong>6</strong></td><td>Close resources</td><td>Close <span class="inline-code">ResultSet</span>, <span class="inline-code">Statement</span>/<span class="inline-code">PreparedStatement</span> and <span class="inline-code">Connection</span>.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <pre class="note-code">Class.forName("com.mysql.cj.jdbc.Driver");
+Connection conn = DriverManager.getConnection(
+    "jdbc:mysql://localhost:3306/studentdb", "username", "password");
+Statement stmt = conn.createStatement();
+ResultSet rs = stmt.executeQuery("SELECT * FROM students");
+while (rs.next()) {
+    System.out.println(rs.getInt("id") + " " + rs.getString("name"));
+}
+rs.close(); stmt.close(); conn.close();</pre>
+            <p class="text-xs"><strong>ResultSet &amp; JDBC Advantages:</strong> <span class="inline-code">rs.next()</span> moves to the next row and returns <span class="inline-code">false</span> when no rows remain; <span class="inline-code">getInt()</span> / <span class="inline-code">getString()</span> read columns. Advantages: database-independent with right driver, integrates with Java, supports dynamic SQL, standardized in enterprise Java.</p>
+          `
+        },
+        {
+          id: "jdbc-crud-preparedstatement",
+          category: "jdbc",
+          categoryLabel: "Lesson 8: JDBC & System Design",
+          color: "note-yellow",
+          tilt: "tilt-b",
+          pages: "Page 8",
+          title: "5–6. CRUD Operations & PreparedStatement",
+          subtitle: "Create, Read, Update, Delete + ? parameter binding & SQL injection defense",
+          contentHtml: `
+            <p><strong>CRUD</strong> stands for <strong>Create, Read, Update and Delete</strong> — the four basic functions of persistent storage.</p>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>CRUD</th><th>SQL Command</th><th>JDBC Method</th><th>Purpose</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Create</strong></td><td><span class="inline-code">INSERT INTO</span></td><td><span class="inline-code">executeUpdate()</span></td><td>Add new records.</td></tr>
+                  <tr><td><strong>Read</strong></td><td><span class="inline-code">SELECT</span></td><td><span class="inline-code">executeQuery()</span></td><td>Retrieve records; returns a <span class="inline-code">ResultSet</span>.</td></tr>
+                  <tr><td><strong>Update</strong></td><td><span class="inline-code">UPDATE ... SET</span></td><td><span class="inline-code">executeUpdate()</span></td><td>Modify existing records.</td></tr>
+                  <tr><td><strong>Delete</strong></td><td><span class="inline-code">DELETE</span></td><td><span class="inline-code">executeUpdate()</span></td><td>Remove records.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <pre class="note-code">// CREATE
+INSERT INTO students VALUES (1, 'Alex', 'BSIT');
+// READ
+SELECT * FROM students;
+// UPDATE
+UPDATE students SET name='Bea' WHERE id=1;
+// DELETE
+DELETE FROM students WHERE id=1;</pre>
+            <p class="text-xs">For <span class="inline-code">UPDATE</span> and <span class="inline-code">DELETE</span>, a <span class="inline-code">WHERE</span> condition is important when intending to affect a particular record; without a suitable condition, a query may affect many rows.</p>
+            <div class="note-table-wrap mt-2">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Statement</th><th>PreparedStatement</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Executes SQL supplied as a statement string.</td><td>Uses a prepared/parameterized SQL statement.</td></tr>
+                  <tr><td>Does not provide <span class="inline-code">?</span> parameter binding in the same way.</td><td>Uses <span class="inline-code">?</span> placeholders and setter methods such as <span class="inline-code">setInt()</span> and <span class="inline-code">setString()</span>.</td></tr>
+                  <tr><td>Less suitable for directly incorporating untrusted user input.</td><td>Helps prevent <strong>SQL injection</strong> by separating data from SQL commands.</td></tr>
+                  <tr><td>Simple one-off statements.</td><td>Useful when a query is executed repeatedly with different values (efficiency).</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <pre class="note-code">String sql = "INSERT INTO students VALUES (?, ?, ?)";
+PreparedStatement ps = conn.prepareStatement(sql);
+ps.setInt(1, 1);         // Parameter index starts at 1, not 0!
+ps.setString(2, "Alex");
+ps.setString(3, "BSIT");
+ps.executeUpdate();</pre>
+          `
+        },
+        {
+          id: "jdbc-uml-mvc-dao",
+          category: "jdbc",
+          categoryLabel: "Lesson 8: JDBC & System Design",
+          color: "note-mint",
+          tilt: "tilt-c",
+          pages: "Pages 9–10",
+          title: "7–10. UML Class Diagrams, MVC, DAO & MVC+DAO Flow",
+          subtitle: "Static class structure, separation of concerns & persistence encapsulation",
+          contentHtml: `
+            <p><strong>UML (Unified Modeling Language)</strong> is a standard way to visualize system design. A <strong>Class Diagram</strong> shows the structure of classes, their attributes, methods, and relationships (association, aggregation, inheritance) as a static view of components and responsibilities (<span class="inline-code">-</span> = private, <span class="inline-code">+</span> = public).</p>
+            <pre class="note-code">+----------------------------------+
+|             Student              |
++----------------------------------+
+| - id                             |
+| - name                           |
+| - course                         |
+| - yearLevel                      |
+| - contact                        |
++----------------------------------+
+| + getName()                      |
+| + setName(name)                  |
++----------------------------------+</pre>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>MVC Component</th><th>Responsibility</th><th>Example in Lecture</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Model</strong></td><td>Represents data and business logic; handles data operations and business rules.</td><td><span class="inline-code">Student</span>, <span class="inline-code">StudentDAO</span></td></tr>
+                  <tr><td><strong>View</strong></td><td>Displays data to the user through the user interface; updates when the Model changes.</td><td>Java Swing screen/form</td></tr>
+                  <tr><td><strong>Controller</strong></td><td>Acts as intermediary between View and Model; handles user input, updates Model and triggers View updates.</td><td>GUI event-handling/controller code</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-xs"><strong>MVC Advantages &amp; Key Idea:</strong> Modular code, easier maintenance, easier scaling, and easier testing through <strong>separation of concerns</strong> (UI, data, and logic organized separately).</p>
+            <p class="mt-2"><strong>DAO (Data Access Object):</strong> Design pattern for data persistence acting as a bridge between application and database. Encapsulates SQL queries in DAO classes, separates concerns, improves maintainability (changing DB mainly updates DAO layer), and improves testability (DAO can be mocked). Provides CRUD, hides DB-specific details, and returns structured data (objects/entities).</p>
+            <div class="flow-diagram">Without DAO: Main → SQL, Main → SQL, Main → SQL   |   With DAO: Main / Controller → DAO → Database</div>
+            <div class="flow-diagram">MVC + DAO Flow: View → Controller → Model → DAO → Database (DAO is part of Model layer)</div>
+            <pre class="note-code">public interface StudentDAO {
+    void addStudent(Student student);
+    Student getStudent(int id);
+    void updateStudent(Student student);
+    void deleteStudent(int id);
+}</pre>
+          `
+        },
+        {
+          id: "jdbc-sis-implementation",
+          category: "jdbc",
+          categoryLabel: "Lesson 8: JDBC & System Design",
+          color: "note-lavender",
+          tilt: "tilt-d",
+          pages: "Pages 10–11",
+          title: "11. Student Information System (SIS) Architecture & Code",
+          subtitle: "MySQL schema, 5 classes, 5 DAO methods, 6 GUI actions & try-with-resources",
+          contentHtml: `
+            <pre class="note-code">CREATE DATABASE studentdb;
+USE studentdb;
+CREATE TABLE students (
+    id INT PRIMARY KEY,
+    name VARCHAR(100),
+    course VARCHAR(50),
+    year_level VARCHAR(20),
+    contact VARCHAR(20)
+);</pre>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>File / Class</th><th>Responsibility</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><span class="inline-code">DBConnection.java</span></td><td>Stores database URL, username and password; provides <span class="inline-code">getConnection()</span> to obtain a <span class="inline-code">Connection</span>.</td></tr>
+                  <tr><td><span class="inline-code">Student.java</span> (Model)</td><td>Stores <span class="inline-code">id</span>, <span class="inline-code">name</span>, <span class="inline-code">course</span>, <span class="inline-code">yearLevel</span> and <span class="inline-code">contact</span>. Includes constructors, getters and setters.</td></tr>
+                  <tr><td><span class="inline-code">StudentDAO.java</span></td><td>Performs DB operations: <span class="inline-code">addStudent</span>, <span class="inline-code">getStudent</span>, <span class="inline-code">getAllStudents</span>, <span class="inline-code">updateStudent</span> and <span class="inline-code">deleteStudent</span>.</td></tr>
+                  <tr><td><span class="inline-code">StudentGUI.java</span></td><td>Swing interface with fields, combo boxes and buttons. Connects button actions to DAO operations.</td></tr>
+                  <tr><td><span class="inline-code">MainApp.java</span></td><td>Starts the application by creating a <span class="inline-code">StudentGUI</span> instance.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <pre class="note-code">import java.sql.*;
+public class DBConnection {
+    private static final String URL = "jdbc:mysql://localhost:3306/studentdb";
+    private static final String USER = "root";
+    private static final String PASS = "";
+    public static Connection getConnection() throws SQLException {
+        return DriverManager.getConnection(URL, USER, PASS);
+    }
+}</pre>
+            <pre class="note-code">public class Student {
+    private int id;
+    private String name;
+    private String course;
+    private String yearLevel;
+    private String contact;
+    public Student() {}
+    public Student(int id, String name, String course, String yearLevel, String contact) {
+        this.id = id; this.name = name; this.course = course;
+        this.yearLevel = yearLevel; this.contact = contact;
+    }
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public String getCourse() { return course; }
+    public void setCourse(String course) { this.course = course; }
+    public String getYearLevel() { return yearLevel; }
+    public void setYearLevel(String yearLevel) { this.yearLevel = yearLevel; }
+    public String getContact() { return contact; }
+    public void setContact(String contact) { this.contact = contact; }
+}</pre>
+            <p class="mt-1.5 font-semibold">DAO Methods &amp; GUI Functions:</p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>DAO:</strong> <span class="inline-code">addStudent(Student s)</span> (INSERT via PreparedStatement), <span class="inline-code">getStudent(int id)</span> (SELECT by ID; returns Student or <span class="inline-code">null</span>), <span class="inline-code">getAllStudents()</span> (SELECT all rows into <span class="inline-code">List&lt;Student&gt;</span>), <span class="inline-code">updateStudent(Student s)</span> (UPDATE by ID), <span class="inline-code">deleteStudent(int id)</span> (DELETE by ID). Uses <strong>try-with-resources</strong> so <span class="inline-code">Connection</span> and <span class="inline-code">PreparedStatement</span> close automatically, plus <span class="inline-code">catch</span> blocks with <span class="inline-code">printStackTrace()</span>.</li>
+              <li><strong>GUI:</strong> <strong>ADD</strong> (creates Student &amp; calls DAO), <strong>SEARCH</strong> (fetches by ID or shows "Student Not Found"), <strong>UPDATE</strong> (calls <span class="inline-code">updateStudent()</span>), <strong>DELETE</strong> (calls <span class="inline-code">deleteStudent()</span>), <strong>CLEAR</strong> (clears fields &amp; resets combo boxes to index 0), <strong>VIEW STUDENTS</strong> (populates <span class="inline-code">JTable</span> inside a <span class="inline-code">JScrollPane</span>).</li>
+            </ul>
+          `
+        },
+
+        // ================= POLYMORPHISM, ABSTRACT CLASSES & INTERFACES (Pages 12–15) =================
+        {
+          id: "poly-superclass-ref",
+          category: "poly",
+          categoryLabel: "Polymorphism & Interfaces",
+          color: "note-yellow",
+          tilt: "tilt-a",
+          pages: "Page 12 • Pages 28–57",
+          title: "1–2. Polymorphism & Superclass Parameters",
+          subtitle: "Runtime method dispatch with Person, Student & Employee",
+          contentHtml: `
+            <p><strong>Polymorphism</strong> is the ability of a reference variable to change behavior according to the object it is holding. It allows objects of different subclasses to be treated as objects of one superclass, while the proper method is selected according to the actual subclass object.</p>
+            <pre class="note-code">Person ref;
+Student studentObject = new Student();
+Employee employeeObject = new Employee();
+
+ref = studentObject;        // Person reference points to Student
+String temp1 = ref.getName(); // Student's overridden method
+
+ref = employeeObject;       // Person reference points to Employee
+String temp2 = ref.getName(); // Employee's overridden method</pre>
+            <p class="mt-2"><strong>Passing subclass references to superclass parameters:</strong> A method accepting a <span class="inline-code">Person</span> reference can also receive <span class="inline-code">Student</span> or <span class="inline-code">Employee</span> references because they are subclasses of <span class="inline-code">Person</span>:</p>
+            <pre class="note-code">public static void printInformation(Person p) {
+    // process information through the Person reference
+}
+Student studentObject = new Student();
+Employee employeeObject = new Employee();
+printInformation(studentObject);
+printInformation(employeeObject);</pre>
+          `
+        },
+        {
+          id: "poly-abstract-classes",
+          category: "poly",
+          categoryLabel: "Polymorphism & Interfaces",
+          color: "note-mint",
+          tilt: "tilt-b",
+          pages: "Pages 12–13",
+          title: "3. Abstract Classes & Abstract Methods",
+          subtitle: "Non-instantiable base classes, LivingThing & Human",
+          contentHtml: `
+            <p>An <strong>abstract class</strong> is a class that cannot be instantiated. It often appears near the top of an OOP class hierarchy and defines broad types of actions that objects of its subclasses can perform. An <strong>abstract method</strong> is declared without an implementation/body using the <span class="inline-code">abstract</span> keyword.</p>
+            <pre class="note-code">public abstract class LivingThing {
+    public void breathe() {
+        System.out.println("Living Thing breathing...");
+    }
+    public void eat() {
+        System.out.println("Living Thing eating...");
+    }
+    public abstract void walk();
+}
+
+public class Human extends LivingThing {
+    @Override
+    public void walk() {
+        System.out.println("Human walks...");
+    }
+}</pre>
+            <p class="text-xs">A subclass extending <span class="inline-code">LivingThing</span> must implement <span class="inline-code">walk()</span>, or that subclass must also be declared <span class="inline-code">abstract</span>. <strong>Guideline:</strong> Use abstract classes to define broad types of behavior near the top of a class hierarchy, and let subclasses provide implementation details.</p>
+          `
+        },
+        {
+          id: "poly-interfaces-relation-line",
+          category: "poly",
+          categoryLabel: "Polymorphism & Interfaces",
+          color: "note-sky",
+          tilt: "tilt-c",
+          pages: "Pages 13–14",
+          title: "4–6. Interfaces, Relation & Line Example",
+          subtitle: "Method contracts, unrelated classes, multiple inheritance & compiler rule",
+          contentHtml: `
+            <p>An <strong>interface</strong> is a special kind of block containing method signatures (and possibly constants). In the traditional model taught in this lecture, it defines method signatures without method bodies and provides a standard public way to specify class behavior. Interfaces also exhibit <strong>polymorphism</strong>.</p>
+            <pre class="note-code">public interface Relation {
+    public boolean isGreater(Object a, Object b);
+    public boolean isLess(Object a, Object b);
+    public boolean isEqual(Object a, Object b);
+}
+
+public class Line implements Relation {
+    private double x1, x2, y1, y2;
+    public Line(double x1, double x2, double y1, double y2) {
+        this.x1 = x1; this.x2 = x2; this.y1 = y1; this.y2 = y2;
+    }
+    public double getLength() {
+        return Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+    }
+    public boolean isGreater(Object a, Object b) {
+        double aLen = ((Line) a).getLength();
+        double bLen = ((Line) b).getLength();
+        return aLen &gt; bLen;
+    }
+    public boolean isLess(Object a, Object b) {
+        double aLen = ((Line) a).getLength();
+        double bLen = ((Line) b).getLength();
+        return aLen &lt; bLen;
+    }
+    public boolean isEqual(Object a, Object b) {
+        double aLen = ((Line) a).getLength();
+        double bLen = ((Line) b).getLength();
+        return aLen == bLen;
+    }
+}</pre>
+            <p class="text-xs"><strong>Compiler Rule:</strong> If a concrete class implements an interface without implementing all required abstract methods, the compiler reports an error unless the class itself is declared <span class="inline-code">abstract</span>. <strong>Why use interfaces:</strong> (1) unrelated classes (e.g., <span class="inline-code">Line</span> and <span class="inline-code">MyInteger</span>) implement similar comparison methods (<span class="inline-code">isGreater</span>, <span class="inline-code">isLess</span>, <span class="inline-code">isEqual</span>); (2) expose an object's programming interface without revealing its class; (3) model multiple inheritance of type.</p>
+          `
+        },
+        {
+          id: "poly-comparisons-keywords",
+          category: "poly",
+          categoryLabel: "Polymorphism & Interfaces",
+          color: "note-coral",
+          tilt: "tilt-d",
+          pages: "Pages 14–15",
+          title: "7–10. Abstract vs. Interface, Inheritance Rules & Keywords",
+          subtitle: "Single extends vs. multiple implements, interface inheritance & core terms",
+          contentHtml: `
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Abstract Class</th><th>Interface (Traditional Lecture Model)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Can contain implemented methods and abstract methods.</td><td>Methods are signatures without implementation/body.</td></tr>
+                  <tr><td>Can declare ordinary variables.</td><td>Can define constants.</td></tr>
+                  <tr><td>Can be subclassed using <span class="inline-code">extends</span>.</td><td>Can be implemented using <span class="inline-code">implements</span>.</td></tr>
+                  <tr><td>Cannot be instantiated.</td><td>Cannot be instantiated.</td></tr>
+                  <tr><td>Belongs to the class inheritance hierarchy.</td><td>Defined independently of a particular class hierarchy; unrelated classes can implement it.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-xs"><strong>Interface vs. Class:</strong> Both are types; an interface can be used as a reference type assigned an implementing object, cannot be instantiated directly, and in the lecture model interface methods have no body. <strong>Extending vs. Implementing:</strong> A Java class can <span class="inline-code">extends</span> only <strong>one</strong> superclass, but can <span class="inline-code">implements</span> many interfaces (e.g., <span class="inline-code">class ComputerScienceStudent extends Student implements PersonInterface, LivingThing</span>). Interfaces can also extend other interfaces (<span class="inline-code">interface StudentInterface extends PersonInterface</span>).</p>
+            <div class="note-table-wrap mt-2">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Keyword / Term</th><th>Meaning</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>superclass</strong></td><td>Parent class whose members can be inherited by subclasses.</td></tr>
+                  <tr><td><strong>subclass</strong></td><td>Child class that extends another class.</td></tr>
+                  <tr><td><span class="inline-code">extends</span></td><td>Keyword used by a class to inherit from a superclass; also used by an interface to extend another interface.</td></tr>
+                  <tr><td><span class="inline-code">implements</span></td><td>Keyword used by a class to implement an interface.</td></tr>
+                  <tr><td><span class="inline-code">super</span></td><td>Reference to superclass members or constructor.</td></tr>
+                  <tr><td><span class="inline-code">this</span></td><td>Reference to the current object.</td></tr>
+                  <tr><td><span class="inline-code">@Override</span></td><td>Annotation indicating that a method is intended to override an inherited method.</td></tr>
+                  <tr><td><span class="inline-code">abstract</span></td><td>Declares an abstract class or abstract method.</td></tr>
+                  <tr><td><strong>final method</strong></td><td>A method that cannot be overridden.</td></tr>
+                  <tr><td><strong>final class</strong></td><td>A class that cannot be extended.</td></tr>
+                  <tr><td><strong>polymorphism</strong></td><td>Different object behaviors accessed through a common superclass/interface reference.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-xs"><strong>Final summary topics:</strong> inheritance (superclass/subclass), <span class="inline-code">super</span> keyword for fields/constructors, method overriding, final methods/classes, and polymorphism through abstract classes and interfaces.</p>
+          `
+        },
+
+        // ================= STREAMS & FILE I/O (Pages 16–19) =================
+        {
+          id: "io-streams-text-files",
+          category: "io",
+          categoryLabel: "Streams & File I/O",
+          color: "note-mint",
+          tilt: "tilt-a",
+          pages: "Pages 16–17 • Pages 58–89",
+          title: "1–7. I/O Streams, Text Files, PrintWriter, BufferedReader & StringTokenizer",
+          subtitle: "Input/output streams, overwrite vs. append, line reading & tokenizing",
+          contentHtml: `
+            <p><strong>I/O</strong> means Input/Output (keyboard/screen and file I/O). A <strong>stream</strong> is a flow of data implemented as an object of a special stream class (<span class="inline-code">System.out</span> is a common output stream): <strong>Input stream</strong> = data flows into the program; <strong>Output stream</strong> = data flows out of the program.</p>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Text Files</th><th>Binary Files</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Thought of as a sequence of characters.</td><td>Thought of as a sequence of bits (1s and 0s).</td></tr>
+                  <tr><td>Can be read/written using a text editor.</td><td>Not normally readable using an ordinary text editor.</td></tr>
+                  <tr><td>Described in lecture as the same on all computers.</td><td>Described in lecture as not the same on all computers.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Text I/O Class</th><th>Main Purpose</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><span class="inline-code">PrintWriter</span></td><td>Writes text/data to a file.</td></tr>
+                  <tr><td><span class="inline-code">BufferedReader</span></td><td>Reads text from a file, commonly one line at a time.</td></tr>
+                  <tr><td><span class="inline-code">FileOutputStream</span></td><td>Opens a file output stream; filename is supplied.</td></tr>
+                  <tr><td><span class="inline-code">FileReader</span></td><td>Provides a character stream from a file, used inside <span class="inline-code">BufferedReader</span> in the lecture's format.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>PrintWriter Constructor / Method</th><th>Purpose</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><span class="inline-code">new PrintWriter(new FileOutputStream(fileName))</span></td><td>Creates a <span class="inline-code">PrintWriter</span> connected to a file output stream (overwrite mode if file exists).</td></tr>
+                  <tr><td><span class="inline-code">print(outputStuff)</span></td><td>Writes output without automatically ending the line.</td></tr>
+                  <tr><td><span class="inline-code">println(outputStuff)</span></td><td>Writes output and ends the line.</td></tr>
+                  <tr><td><span class="inline-code">flush()</span></td><td>Forces buffered output to be physically written to the file.</td></tr>
+                  <tr><td><span class="inline-code">close()</span></td><td>Closes the stream.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <pre class="note-code">// Overwrite example ("SAM" exercise):
+PrintWriter outStream = new PrintWriter(new FileOutputStream("SAM"));
+outStream.println("Hello World");
+outStream.close();
+
+// Append mode (second arg = true preserves earlier contents):
+FileOutputStream fos = new FileOutputStream("SAM", true);
+
+// BufferedReader (no direct filename constructor; wraps FileReader):
+BufferedReader reader = new BufferedReader(new FileReader("SAM"));
+String line = reader.readLine(); // returns String, or null at end of stream
+reader.close();
+
+// StringTokenizer (splits string into tokens using default or custom delimiters):
+String data = "Alex, BSIT, 1st Year";
+StringTokenizer st = new StringTokenizer(data, ",");
+while (st.hasMoreTokens()) {
+    System.out.println(st.nextToken()); // Alex, BSIT, 1st Year
+}</pre>
+            <p class="text-xs"><strong>StringTokenizer members:</strong> <span class="inline-code">StringTokenizer(theString)</span>, <span class="inline-code">StringTokenizer(theString, delimiters)</span>, <span class="inline-code">hasMoreTokens()</span>, <span class="inline-code">nextToken()</span>, <span class="inline-code">countTokens()</span>.</p>
+          `
+        },
+        {
+          id: "io-binary-file-class",
+          category: "io",
+          categoryLabel: "Streams & File I/O",
+          color: "note-peach",
+          tilt: "tilt-b",
+          pages: "Pages 17–19",
+          title: "8–11. Binary File I/O & the File Class",
+          subtitle: "DataOutputStream / DataInputStream matching rules & File metadata methods",
+          contentHtml: `
+            <p><strong>Binary files</strong> store data in a format corresponding to memory representation (e.g., integers as a sequence of bytes) and cannot be read by an ordinary text editor. <span class="inline-code">DataOutputStream</span> (writes) and <span class="inline-code">DataInputStream</span> (reads) convert numbers and characters to/from bytes.</p>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>DataOutputStream Method</th><th>Type Written</th><th>DataInputStream Method</th><th>Type Read</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><span class="inline-code">writeInt(int n)</span></td><td><span class="inline-code">int</span></td><td><span class="inline-code">readInt()</span></td><td><span class="inline-code">int</span></td></tr>
+                  <tr><td><span class="inline-code">writeLong(long n)</span></td><td><span class="inline-code">long</span></td><td><span class="inline-code">readLong()</span></td><td><span class="inline-code">long</span></td></tr>
+                  <tr><td><span class="inline-code">writeDouble(double x)</span></td><td><span class="inline-code">double</span></td><td><span class="inline-code">readDouble()</span></td><td><span class="inline-code">double</span></td></tr>
+                  <tr><td><span class="inline-code">writeFloat(float x)</span></td><td><span class="inline-code">float</span></td><td><span class="inline-code">readFloat()</span></td><td><span class="inline-code">float</span></td></tr>
+                  <tr><td><span class="inline-code">writeChar(int x)</span></td><td><span class="inline-code">char</span></td><td><span class="inline-code">readChar()</span></td><td><span class="inline-code">char</span></td></tr>
+                  <tr><td><span class="inline-code">writeBoolean(boolean x)</span></td><td><span class="inline-code">boolean</span></td><td><span class="inline-code">readBoolean()</span></td><td><span class="inline-code">boolean</span></td></tr>
+                  <tr><td><span class="inline-code">writeUTF(String aString)</span></td><td><span class="inline-code">String</span> (UTF)</td><td><span class="inline-code">readUTF()</span></td><td><span class="inline-code">String</span> (UTF)</td></tr>
+                  <tr><td><span class="inline-code">flush()</span> / <span class="inline-code">close()</span></td><td>Flush / close</td><td><span class="inline-code">close()</span></td><td>Close stream</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-xs"><strong>Matching rule &amp; exercise:</strong> Always read using the matching read method and in the <strong>same order</strong> written (<span class="inline-code">writeInt()</span> ↔ <span class="inline-code">readInt()</span>, <span class="inline-code">writeUTF()</span> ↔ <span class="inline-code">readUTF()</span>). Exercise asks for accepting employee names and net income and storing them in <span class="inline-code">emp.dat</span>.</p>
+            <pre class="note-code">DataOutputStream out = new DataOutputStream(new FileOutputStream("emp.dat"));
+out.writeUTF("Alex");
+out.writeDouble(25000.50);
+out.close();
+
+DataInputStream in = new DataInputStream(new FileInputStream("emp.dat"));
+String name = in.readUTF();
+double netIncome = in.readDouble();
+in.close();</pre>
+            <p class="mt-2"><strong>File class:</strong> The <span class="inline-code">File</span> class is <strong>not an I/O stream</strong>; it checks file properties such as name, size, location, and permissions (read, write, execute).</p>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>File Method</th><th>Purpose</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><span class="inline-code">exists()</span></td><td>Checks whether the file exists (note: plural <span class="inline-code">exists()</span> in Java, despite a typo in one slide).</td></tr>
+                  <tr><td><span class="inline-code">canRead()</span></td><td>Checks whether the file can be read.</td></tr>
+                  <tr><td><span class="inline-code">canWrite()</span></td><td>Checks whether the file can be written.</td></tr>
+                  <tr><td><span class="inline-code">delete()</span></td><td>Attempts to delete the file; returns a <span class="inline-code">boolean</span>.</td></tr>
+                  <tr><td><span class="inline-code">length()</span></td><td>Returns file size in bytes.</td></tr>
+                  <tr><td><span class="inline-code">getName()</span></td><td>Returns the file name.</td></tr>
+                  <tr><td><span class="inline-code">getPath()</span></td><td>Returns the path string.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <pre class="note-code">File file = new File("SAM.txt");
+System.out.println(file.exists());
+System.out.println(file.canRead());
+System.out.println(file.canWrite());
+System.out.println(file.getName());
+System.out.println(file.getPath());
+System.out.println(file.length());</pre>
+          `
+        },
+
+        // ================= MASTER COMPARISON TABLES & CRAM SHEET (Pages 20–23) =================
+        {
+          id: "cram-comparisons-gui-jdbc",
+          category: "cram",
+          categoryLabel: "Comparisons & Cram Sheet",
+          color: "note-yellow",
+          tilt: "tilt-c",
+          pages: "Pages 20–21",
+          title: "Master Comparison Tables: GUI & JDBC / System Design",
+          subtitle: "Side-by-side distinctions for look-alike GUI, JDBC & design terms",
+          contentHtml: `
+            <p class="font-semibold">GUI Comparisons:</p>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Concept A</th><th>Concept B</th><th>Difference to Remember</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><span class="inline-code">JLabel</span></td><td><span class="inline-code">JTextField</span></td><td>Read-only display vs. single-line text entry.</td></tr>
+                  <tr><td><span class="inline-code">JTextField</span></td><td><span class="inline-code">JTextArea</span></td><td>Single-line vs. multiple-line text.</td></tr>
+                  <tr><td><span class="inline-code">JTextField</span></td><td><span class="inline-code">JPasswordField</span></td><td>Ordinary single-line text vs. hidden password characters.</td></tr>
+                  <tr><td><span class="inline-code">JCheckBox</span></td><td><span class="inline-code">JRadioButton</span></td><td>Independent choices vs. one choice in a <span class="inline-code">ButtonGroup</span>.</td></tr>
+                  <tr><td><span class="inline-code">JComboBox</span></td><td><span class="inline-code">JList</span></td><td>Drop-down single choice vs. displayed list with single/multiple selection.</td></tr>
+                  <tr><td><span class="inline-code">FlowLayout</span></td><td><span class="inline-code">GridLayout</span></td><td>Sequential placement vs. rows and columns.</td></tr>
+                  <tr><td><span class="inline-code">BorderLayout</span></td><td><span class="inline-code">GridLayout</span></td><td>Five named regions vs. row-and-column grid.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="mt-2 font-semibold">JDBC and System Design Comparisons:</p>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Concept A</th><th>Concept B</th><th>Difference to Remember</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><span class="inline-code">executeQuery()</span></td><td><span class="inline-code">executeUpdate()</span></td><td><span class="inline-code">SELECT</span>/retrieval returning <span class="inline-code">ResultSet</span> vs. <span class="inline-code">INSERT</span>/<span class="inline-code">UPDATE</span>/<span class="inline-code">DELETE</span>.</td></tr>
+                  <tr><td><span class="inline-code">Statement</span></td><td><span class="inline-code">PreparedStatement</span></td><td>Basic SQL statement vs. parameterized statement with placeholders.</td></tr>
+                  <tr><td><strong>MVC</strong></td><td><strong>DAO</strong></td><td>Overall application separation vs. focused database-access layer.</td></tr>
+                  <tr><td><strong>Model</strong></td><td><strong>View</strong></td><td>Data/business logic vs. user interface.</td></tr>
+                  <tr><td><strong>View</strong></td><td><strong>Controller</strong></td><td>Displays information vs. handles input and coordinates.</td></tr>
+                  <tr><td><strong>Class Diagram</strong></td><td><strong>Sequence Diagram</strong></td><td>Class Diagram shows static class structure; a Sequence Diagram shows interactions/messages over time. (Source lists both as UML topics, but provides detailed readable explanation mainly for Class Diagram.)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          `
+        },
+        {
+          id: "cram-comparisons-oop-io",
+          category: "cram",
+          categoryLabel: "Comparisons & Cram Sheet",
+          color: "note-sky",
+          tilt: "tilt-d",
+          pages: "Pages 20–21",
+          title: "Master Comparison Tables: Inheritance/Polymorphism & File I/O",
+          subtitle: "Distinguishing OOP keywords, types, streams & file modes",
+          contentHtml: `
+            <p class="font-semibold">Inheritance and Polymorphism Comparisons:</p>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Concept A</th><th>Concept B</th><th>Difference to Remember</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Superclass</strong></td><td><strong>Subclass</strong></td><td>Parent class vs. child class.</td></tr>
+                  <tr><td><strong>Inheritance</strong></td><td><strong>Polymorphism</strong></td><td>Acquiring class members vs. different behavior through a common reference.</td></tr>
+                  <tr><td><span class="inline-code">super</span></td><td><span class="inline-code">this</span></td><td>Superclass reference vs. current object reference.</td></tr>
+                  <tr><td><strong>Abstract class</strong></td><td><strong>Interface</strong></td><td>Abstract class can contain implemented methods and variables; the lecture's traditional interface model contains method signatures and constants.</td></tr>
+                  <tr><td><span class="inline-code">extends</span></td><td><span class="inline-code">implements</span></td><td>Class inheritance/interface extension vs. implementing an interface.</td></tr>
+                  <tr><td><strong>final method</strong></td><td><strong>abstract method</strong></td><td>Cannot be overridden vs. declared without implementation and must be implemented by a concrete subclass.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="mt-2 font-semibold">File I/O Comparisons:</p>
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Concept A</th><th>Concept B</th><th>Difference to Remember</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Input stream</strong></td><td><strong>Output stream</strong></td><td>Data enters the program vs. data leaves the program.</td></tr>
+                  <tr><td><strong>Text file</strong></td><td><strong>Binary file</strong></td><td>Sequence of characters vs. sequence of bits.</td></tr>
+                  <tr><td><span class="inline-code">PrintWriter</span></td><td><span class="inline-code">BufferedReader</span></td><td>Writes text vs. reads text.</td></tr>
+                  <tr><td><span class="inline-code">DataOutputStream</span></td><td><span class="inline-code">DataInputStream</span></td><td>Writes binary data vs. reads binary data.</td></tr>
+                  <tr><td><span class="inline-code">File</span> class</td><td><strong>I/O stream</strong></td><td>Checks file properties/operations vs. transfers data.</td></tr>
+                  <tr><td><span class="inline-code">print()</span></td><td><span class="inline-code">println()</span></td><td>Writes without automatically ending the line vs. writes and ends the line.</td></tr>
+                  <tr><td><strong>Overwrite</strong></td><td><strong>Append</strong></td><td>Replaces existing contents vs. preserves old contents and adds new data.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          `
+        },
+        {
+          id: "cram-last-minute-sheet",
+          category: "cram",
+          categoryLabel: "Comparisons & Cram Sheet",
+          color: "note-coral",
+          tilt: "tilt-a",
+          pages: "Pages 22–23",
+          title: "Last-Minute Cram Sheet (All 39 Quick-Recall Terms)",
+          subtitle: "Rapid-fire memory triggers before walking into the exam",
+          contentHtml: `
+            <div class="note-table-wrap">
+              <table class="note-table">
+                <thead>
+                  <tr><th>Term</th><th>Remember This</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Swing</strong></td><td>Portable/flexible Java GUI components.</td></tr>
+                  <tr><td><span class="inline-code">JLabel</span></td><td>Displays read-only text or icon.</td></tr>
+                  <tr><td><span class="inline-code">JTextField</span></td><td>Single-line text input.</td></tr>
+                  <tr><td><span class="inline-code">JPasswordField</span></td><td>Hides typed password characters.</td></tr>
+                  <tr><td><span class="inline-code">JButton</span></td><td>Triggers an action when clicked.</td></tr>
+                  <tr><td><span class="inline-code">JCheckBox</span></td><td>Independent selected/not-selected option.</td></tr>
+                  <tr><td><span class="inline-code">JRadioButton</span> + <span class="inline-code">ButtonGroup</span></td><td>Normally one selected option in the group.</td></tr>
+                  <tr><td><span class="inline-code">JComboBox</span></td><td>Drop-down; first item index is 0.</td></tr>
+                  <tr><td><span class="inline-code">JList</span></td><td>List selection; use <span class="inline-code">JScrollPane</span> for scrolling.</td></tr>
+                  <tr><td><strong>Event source</strong></td><td>Component interacted with.</td></tr>
+                  <tr><td><strong>Event object</strong></td><td>Information about the event.</td></tr>
+                  <tr><td><strong>Event listener</strong></td><td>Receives notification and responds.</td></tr>
+                  <tr><td><span class="inline-code">ActionListener</span></td><td>Button/action event listener.</td></tr>
+                  <tr><td><span class="inline-code">KeyListener</span></td><td><span class="inline-code">keyPressed</span>, <span class="inline-code">keyTyped</span>, <span class="inline-code">keyReleased</span>.</td></tr>
+                  <tr><td><span class="inline-code">FlowLayout</span></td><td>Sequential, left-to-right placement.</td></tr>
+                  <tr><td><span class="inline-code">BorderLayout</span></td><td><span class="inline-code">NORTH</span>, <span class="inline-code">SOUTH</span>, <span class="inline-code">EAST</span>, <span class="inline-code">WEST</span>, <span class="inline-code">CENTER</span>.</td></tr>
+                  <tr><td><span class="inline-code">GridLayout</span></td><td>Rows and columns.</td></tr>
+                  <tr><td><strong>JDBC</strong></td><td>Java Database Connectivity.</td></tr>
+                  <tr><td><strong>Type 4 driver</strong></td><td>Pure Java driver; MySQL Connector/J example.</td></tr>
+                  <tr><td><strong>CRUD</strong></td><td>Create, Read, Update, Delete.</td></tr>
+                  <tr><td><span class="inline-code">SELECT</span></td><td><span class="inline-code">executeQuery()</span>.</td></tr>
+                  <tr><td><span class="inline-code">INSERT</span>/<span class="inline-code">UPDATE</span>/<span class="inline-code">DELETE</span></td><td><span class="inline-code">executeUpdate()</span>.</td></tr>
+                  <tr><td><span class="inline-code">PreparedStatement</span></td><td><span class="inline-code">?</span> placeholders; helps prevent SQL injection.</td></tr>
+                  <tr><td><strong>UML</strong></td><td>Unified Modeling Language.</td></tr>
+                  <tr><td><strong>MVC</strong></td><td>Model, View, Controller.</td></tr>
+                  <tr><td><strong>DAO</strong></td><td>Data Access Object; encapsulates database operations.</td></tr>
+                  <tr><td><strong>Polymorphism</strong></td><td>Superclass/interface reference can refer to subclass object; overridden method depends on actual object.</td></tr>
+                  <tr><td><strong>Abstract class</strong></td><td>Cannot be instantiated.</td></tr>
+                  <tr><td><strong>Abstract method</strong></td><td>No method body; concrete subclass must implement it.</td></tr>
+                  <tr><td><strong>Interface</strong></td><td>Defines a contract of method signatures in the lecture's model.</td></tr>
+                  <tr><td><span class="inline-code">extends</span></td><td>Inherits a class / extends an interface.</td></tr>
+                  <tr><td><span class="inline-code">implements</span></td><td>Implements an interface.</td></tr>
+                  <tr><td><span class="inline-code">PrintWriter</span></td><td>Writes text.</td></tr>
+                  <tr><td><span class="inline-code">BufferedReader</span></td><td>Reads text; <span class="inline-code">readLine()</span>.</td></tr>
+                  <tr><td><span class="inline-code">StringTokenizer</span></td><td>Splits a string into tokens.</td></tr>
+                  <tr><td><span class="inline-code">DataOutputStream</span></td><td>Writes binary values.</td></tr>
+                  <tr><td><span class="inline-code">DataInputStream</span></td><td>Reads binary values.</td></tr>
+                  <tr><td><span class="inline-code">File</span></td><td>Not a stream; checks file properties.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          `
+        },
+
+        // ================= PRACTICE EXAM — 30 MULTIPLE-CHOICE QUESTIONS (Pages 24–27 & 29) =================
+        {
+          id: "exam-mcq-1-10",
+          category: "exam",
+          categoryLabel: "Practice Exam & Key",
+          color: "note-mint",
+          tilt: "tilt-b",
+          pages: "Pages 24–25 & 29",
+          title: "Practice Exam: Multiple Choice (Q1–Q10)",
+          subtitle: "GUI & Swing questions — click any answer toggle to check key & explanation",
+          questions: [
+            {
+              num: 1,
+              q: "Which statement about Swing is emphasized in the lecture?",
+              options: [
+                "A. Swing components are implemented in Java and are more portable/flexible than original AWT GUI components.",
+                "B. Swing only works in web browsers.",
+                "C. Swing cannot display icons.",
+                "D. Swing is a database driver."
+              ],
+              ans: "A",
+              exp: "Swing components are implemented in Java and offer greater portability/flexibility than original AWT components."
+            },
+            {
+              num: 2,
+              q: "Which component displays a single line of read-only text or an icon?",
+              options: ["A. JTextArea", "B. JLabel", "C. JTextField", "D. JButton"],
+              ans: "B",
+              exp: "JLabel displays read-only text, an image or both."
+            },
+            {
+              num: 3,
+              q: "Which component hides the actual characters typed into a password field?",
+              options: ["A. JLabel", "B. JTextArea", "C. JPasswordField", "D. JComboBox"],
+              ans: "C",
+              exp: "JPasswordField hides the actual characters typed."
+            },
+            {
+              num: 4,
+              q: "What are the three parts of the event-handling mechanism?",
+              options: ["A. Model, View, Controller", "B. Source, object, listener", "C. Input, output, file", "D. Class, method, variable"],
+              ans: "B",
+              exp: "Event source, event object and event listener."
+            },
+            {
+              num: 5,
+              q: "Which listener is commonly used for button actions?",
+              options: ["A. ActionListener", "B. KeyListener", "C. WindowListener", "D. TextListener"],
+              ans: "A",
+              exp: "ActionListener handles action events such as button clicks."
+            },
+            {
+              num: 6,
+              q: "Which method is called when a key is released?",
+              options: ["A. keyPressed()", "B. keyTyped()", "C. keyReleased()", "D. itemStateChanged()"],
+              ans: "C",
+              exp: "keyReleased() is called when a key is released."
+            },
+            {
+              num: 7,
+              q: "Which component allows multiple independent options to be selected?",
+              options: ["A. JRadioButton", "B. JCheckBox", "C. JLabel", "D. JFrame"],
+              ans: "B",
+              exp: "JCheckBox allows independent selections."
+            },
+            {
+              num: 8,
+              q: "What object maintains the logical relationship between radio buttons?",
+              options: ["A. JScrollPane", "B. ButtonGroup", "C. ResultSet", "D. File"],
+              ans: "B",
+              exp: "ButtonGroup organizes radio buttons and is not itself displayed."
+            },
+            {
+              num: 9,
+              q: "What is the index of the first JComboBox item?",
+              options: ["A. 1", "B. -1", "C. 0", "D. 10"],
+              ans: "C",
+              exp: "JComboBox indexes begin at zero."
+            },
+            {
+              num: 10,
+              q: "Which JList mode allows several contiguous items to be selected?",
+              options: ["A. SINGLE_SELECTION", "B. SINGLE_INTERVAL_SELECTION", "C. MULTIPLE_INTERVAL_SELECTION", "D. NO_SELECTION"],
+              ans: "B",
+              exp: "SINGLE_INTERVAL_SELECTION permits contiguous selections."
+            }
+          ]
+        },
+        {
+          id: "exam-mcq-11-20",
+          category: "exam",
+          categoryLabel: "Practice Exam & Key",
+          color: "note-lavender",
+          tilt: "tilt-c",
+          pages: "Pages 25–26 & 29",
+          title: "Practice Exam: Multiple Choice (Q11–Q20)",
+          subtitle: "Layouts, setBounds, JDBC, PreparedStatement, MVC, DAO & UML",
+          questions: [
+            {
+              num: 11,
+              q: "Which layout manager has NORTH, SOUTH, EAST, WEST and CENTER?",
+              options: ["A. GridLayout", "B. FlowLayout", "C. BorderLayout", "D. NullLayout"],
+              ans: "C",
+              exp: "BorderLayout has five named regions."
+            },
+            {
+              num: 12,
+              q: "In setBounds(x,y,width, height), what does the third argument represent?",
+              options: ["A. x position", "B. y position", "C. width", "D. height"],
+              ans: "C",
+              exp: "The third setBounds argument is width."
+            },
+            {
+              num: 13,
+              q: "What does JDBC stand for?",
+              options: ["A. Java Database Connectivity", "B. Java Data Class", "C. Joint Database Code", "D. Java Driver Component"],
+              ans: "A",
+              exp: "JDBC means Java Database Connectivity."
+            },
+            {
+              num: 14,
+              q: "Which JDBC driver type is identified as the pure Java driver?",
+              options: ["A. Type 1", "B. Type 2", "C. Type 3", "D. Type 4"],
+              ans: "D",
+              exp: "Type 4 is the Pure Java Driver."
+            },
+            {
+              num: 15,
+              q: "Which JDBC method is used for SELECT queries?",
+              options: ["A. executeUpdate()", "B. executeQuery()", "C. setString()", "D. close()"],
+              ans: "B",
+              exp: "executeQuery() runs SELECT and returns ResultSet."
+            },
+            {
+              num: 16,
+              q: "Which JDBC method is used for INSERT, UPDATE and DELETE in the lecture table?",
+              options: ["A. executeQuery()", "B. executeUpdate()", "C. next()", "D. getString()"],
+              ans: "B",
+              exp: "executeUpdate() is used for INSERT, UPDATE and DELETE."
+            },
+            {
+              num: 17,
+              q: "What is the main security benefit of PreparedStatement?",
+              options: [
+                "A. It draws a GUI.",
+                "B. It helps prevent SQL injection by separating parameter data from SQL.",
+                "C. It deletes duplicate rows automatically.",
+                "D. It replaces MySQL."
+              ],
+              ans: "B",
+              exp: "PreparedStatement separates parameter values from SQL, helping prevent injection."
+            },
+            {
+              num: 18,
+              q: "What does MVC stand for?",
+              options: ["A. Main-View-Class", "B. Model-View-Controller", "C. Method-Variable-Code", "D. Model-Value-Connection"],
+              ans: "B",
+              exp: "MVC means Model-View-Controller."
+            },
+            {
+              num: 19,
+              q: "What is the main purpose of DAO?",
+              options: ["A. Arrange GUI components.", "B. Encapsulate database operations.", "C. Handle keyboard events.", "D. Draw UML diagrams."],
+              ans: "B",
+              exp: "DAO encapsulates database operations."
+            },
+            {
+              num: 20,
+              q: "What does a Class Diagram show?",
+              options: [
+                "A. System class structure, attributes, methods and relationships.",
+                "B. Only the program's colors.",
+                "C. Only keyboard input.",
+                "D. File size."
+              ],
+              ans: "A",
+              exp: "A Class Diagram shows classes, attributes, methods and relationships."
+            }
+          ]
+        },
+        {
+          id: "exam-mcq-21-30",
+          category: "exam",
+          categoryLabel: "Practice Exam & Key",
+          color: "note-peach",
+          tilt: "tilt-d",
+          pages: "Pages 26–27 & 29",
+          title: "Practice Exam: Multiple Choice (Q21–Q30)",
+          subtitle: "Polymorphism, abstract classes, interfaces & File I/O",
+          questions: [
+            {
+              num: 21,
+              q: "What is polymorphism in the lecture?",
+              options: [
+                "A. A file format.",
+                "B. A reference's behavior changes according to the object it holds.",
+                "C. A layout manager.",
+                "D. A database table."
+              ],
+              ans: "B",
+              exp: "Polymorphism lets behavior depend on the object held by a reference."
+            },
+            {
+              num: 22,
+              q: "When a superclass reference points to a Student object and calls an overridden method, which implementation runs?",
+              options: [
+                "A. Always the superclass method.",
+                "B. The Student implementation.",
+                "C. No method can run.",
+                "D. The method from an unrelated class."
+              ],
+              ans: "B",
+              exp: "The overridden Student method runs for a Student object."
+            },
+            {
+              num: 23,
+              q: "What is an abstract class?",
+              options: [
+                "A. A class that cannot be instantiated.",
+                "B. A class that cannot contain methods.",
+                "C. A database connection.",
+                "D. A GUI component."
+              ],
+              ans: "A",
+              exp: "An abstract class cannot be instantiated."
+            },
+            {
+              num: 24,
+              q: "What must a concrete subclass do with an inherited abstract method?",
+              options: ["A. Delete it.", "B. Implement it.", "C. Turn it into a field.", "D. Ignore it."],
+              ans: "B",
+              exp: "A concrete subclass must implement inherited abstract methods."
+            },
+            {
+              num: 25,
+              q: "Which keyword is used by a class to use an interface?",
+              options: ["A. extends", "B. super", "C. implements", "D. final"],
+              ans: "C",
+              exp: "A class uses implements to implement an interface."
+            },
+            {
+              num: 26,
+              q: "How many classes can a Java class directly extend?",
+              options: ["A. One", "B. Two", "C. Unlimited", "D. None"],
+              ans: "A",
+              exp: "A Java class can extend only one superclass."
+            },
+            {
+              num: 27,
+              q: "What does I/O mean?",
+              options: ["A. Inheritance/Overriding", "B. Input/Output", "C. Interface/Object", "D. Index/Order"],
+              ans: "B",
+              exp: "I/O means Input/Output."
+            },
+            {
+              num: 28,
+              q: "Which class writes text to a file in the lecture?",
+              options: ["A. BufferedReader", "B. PrintWriter", "C. DataInputStream", "D. StringTokenizer"],
+              ans: "B",
+              exp: "PrintWriter writes text."
+            },
+            {
+              num: 29,
+              q: "Which class reads binary data?",
+              options: ["A. DataOutputStream", "B. PrintWriter", "C. DataInputStream", "D. FileWriter"],
+              ans: "C",
+              exp: "DataInputStream reads binary data."
+            },
+            {
+              num: 30,
+              q: "What is the File class used for in the lecture?",
+              options: [
+                "A. It is an input stream.",
+                "B. It checks file properties such as name, size and permissions.",
+                "C. It writes SQL queries.",
+                "D. It handles button clicks."
+              ],
+              ans: "B",
+              exp: "File checks properties such as name, size, location and permissions."
+            }
+          ]
+        },
+
+        // ================= SHORT-ANSWER PRACTICE, MARKING GUIDE & FINAL CHECKLIST (Pages 27–30) =================
+        {
+          id: "exam-short-answer-guide",
+          category: "exam",
+          categoryLabel: "Practice Exam & Key",
+          color: "note-yellow",
+          tilt: "tilt-a",
+          pages: "Pages 27–30",
+          title: "Short-Answer Practice (1–10) & Marking Guide",
+          subtitle: "Toggle answers to check the exact marking guide points",
+          shortAnswers: [
+            {
+              num: 1,
+              q: "Explain the three parts of event handling and give one example.",
+              guide: "Identify source (component interacted with), object (event details), listener (receives notification and responds); example: button click."
+            },
+            {
+              num: 2,
+              q: "Compare JCheckBox and JRadioButton.",
+              guide: "JCheckBox: independent choices; JRadioButton: normally one choice within a ButtonGroup."
+            },
+            {
+              num: 3,
+              q: "List the six basic JDBC workflow steps in order.",
+              guide: "Load driver, establish connection, create statement, execute query, process result, close resources."
+            },
+            {
+              num: 4,
+              q: "Explain CRUD and identify the JDBC method used for each operation.",
+              guide: "Create/INSERT/executeUpdate; Read/SELECT/executeQuery; Update/UPDATE/executeUpdate; Delete/DELETE/executeUpdate."
+            },
+            {
+              num: 5,
+              q: "Differentiate MVC and DAO.",
+              guide: "MVC structures the whole application into Model, View and Controller; DAO isolates persistence/database operations."
+            },
+            {
+              num: 6,
+              q: "Explain polymorphism using the Person, Student and Employee example.",
+              guide: "Person reference can hold Student or Employee; overridden getName() runs according to the actual object."
+            },
+            {
+              num: 7,
+              q: "Compare an abstract class and an interface using the lecture's definitions.",
+              guide: "Abstract class can contain implemented and abstract methods and variables; traditional interface model contains method signatures and constants, and classes implement it."
+            },
+            {
+              num: 8,
+              q: "Differentiate PrintWriter, BufferedReader, DataOutputStream and DataInputStream.",
+              guide: "PrintWriter writes text; BufferedReader reads text; DataOutputStream writes binary data; DataInputStream reads binary data."
+            },
+            {
+              num: 9,
+              q: "Explain the difference between overwriting and appending to a file.",
+              guide: "Overwrite replaces existing contents; append preserves existing contents and adds to the end."
+            },
+            {
+              num: 10,
+              q: "Why is the File class not considered an I/O stream?",
+              guide: "File is not a stream because it checks file properties/operations rather than transferring data."
+            }
+          ]
+        },
+        {
+          id: "exam-final-checklist",
+          category: "exam",
+          categoryLabel: "Practice Exam & Key",
+          color: "note-sky",
+          tilt: "tilt-b",
+          pages: "Page 30",
+          title: "Final Study Checklist & Exam Strategy",
+          subtitle: "Self-audit items + how to approach exam scenarios",
+          contentHtml: `
+            <p class="font-semibold">Final study checklist:</p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li>I can identify the purpose of each Swing component.</li>
+              <li>I can explain event source, event object and event listener.</li>
+              <li>I can distinguish the three layout managers.</li>
+              <li>I can explain the JDBC workflow and CRUD methods.</li>
+              <li>I can explain <span class="inline-code">PreparedStatement</span> and SQL injection prevention.</li>
+              <li>I can distinguish MVC from DAO.</li>
+              <li>I can trace polymorphism through a superclass reference.</li>
+              <li>I can explain abstract classes, abstract methods and interfaces.</li>
+              <li>I can identify text vs. binary file operations and the correct Java classes.</li>
+              <li>I can answer the practice test and explain why each answer is correct.</li>
+            </ul>
+            <div class="answer-reveal-box mt-3">
+              <strong>Exam strategy:</strong> Memorize the exact terms, but do not stop at memorization. Practice explaining what each component/class/method does and identify which one fits a short scenario or code snippet.
+            </div>
+          `
+        }
+      ];
+
+      // Build rich HTML for question cards so they render both in the grid and inside the Focus Spotlight
+      STICKY_NOTES.forEach((note) => {
+        if (note.questions) {
+          note.contentHtml = note.questions
+            .map(
+              (item) => `
+              <div class="mb-3.5 pb-2.5 border-b border-slate-900/10 last:border-b-0 last:mb-0 last:pb-0">
+                <p class="font-bold text-slate-900 text-xs sm:text-sm">${item.num}. ${escapeHtml(item.q)}</p>
+                <ul class="mt-1 space-y-0.5 text-xs sm:text-[13px] pl-3">
+                  ${item.options.map((opt) => `<li>${escapeHtml(opt)}</li>`).join("")}
+                </ul>
+                <button
+                  type="button"
+                  data-reveal-id="${note.id}-q${item.num}"
+                  class="reveal-ans-btn mt-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-white/85 hover:bg-white text-slate-900 border border-slate-900/15 transition cursor-pointer"
+                >
+                  Show Answer &amp; Explanation
+                </button>
+                <div id="${note.id}-q${item.num}" class="answer-reveal-box hidden">
+                  <span class="font-extrabold text-emerald-800">Answer: ${escapeHtml(item.ans)}</span> — ${escapeHtml(item.exp)}
+                </div>
+              </div>
+            `
+            )
+            .join("");
+        } else if (note.shortAnswers) {
+          note.contentHtml = note.shortAnswers
+            .map(
+              (item) => `
+              <div class="mb-3.5 pb-2.5 border-b border-slate-900/10 last:border-b-0 last:mb-0 last:pb-0">
+                <p class="font-bold text-slate-900 text-xs sm:text-sm">${item.num}. ${escapeHtml(item.q)}</p>
+                <button
+                  type="button"
+                  data-reveal-id="${note.id}-sa${item.num}"
+                  class="reveal-ans-btn mt-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-white/85 hover:bg-white text-slate-900 border border-slate-900/15 transition cursor-pointer"
+                >
+                  Show Marking Guide Answer
+                </button>
+                <div id="${note.id}-sa${item.num}" class="answer-reveal-box hidden">
+                  <span class="font-extrabold text-emerald-800">Marking Guide:</span> ${escapeHtml(item.guide)}
+                </div>
+              </div>
+            `
+            )
+            .join("");
+        }
+      });
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // Application State
+      let activeCategory = "all";
+      let searchQuery = "";
+      let expandAllInGrid = false;
+      let allAnswersRevealed = false;
+      let studiedIds = new Set(loadStudiedIds());
+      let currentFilteredNotes = [];
+      let spotlightIndex = -1;
+
+      function loadStudiedIds() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (err) {
+          return [];
+        }
+      }
+
+      function saveStudiedIds() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(studiedIds)));
+        } catch (err) {
+          // Ignore storage errors in restricted contexts
+        }
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById("toastBanner");
+        const toastMsg = document.getElementById("toastMessage");
+        toastMsg.textContent = msg;
+        toast.classList.remove("hidden");
+        toast.classList.add("flex");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toast.classList.add("hidden");
+          toast.classList.remove("flex");
+        }, 2000);
+      }
+
+      function copyTextFallback(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("Code copied to clipboard!");
+        } catch (e) {
+          showToast("Unable to copy code.");
+        }
+        document.body.removeChild(ta);
+      }
+
+      // Render Category Buttons
+      function renderCategoryTabs() {
+        const nav = document.getElementById("categoryFilters");
+        nav.innerHTML = CATEGORIES.map((cat) => {
+          const isActive = cat.id === activeCategory;
+          const count =
+            cat.id === "all"
+              ? STICKY_NOTES.length
+              : STICKY_NOTES.filter((n) => n.category === cat.id).length;
+          return `
+            <button
+              type="button"
+              data-category="${cat.id}"
+              class="cat-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border ${
+                isActive
+                  ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                  : "bg-white/85 hover:bg-white text-slate-700 border-stone-300"
+              }"
+            >
+              ${escapeHtml(cat.label)} <span class="opacity-75 ml-0.5">(${count})</span>
+            </button>
+          `;
+        }).join("");
+
+        nav.querySelectorAll(".cat-tab").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            activeCategory = btn.getAttribute("data-category");
+            renderCategoryTabs();
+            renderNotesGrid();
+          });
+        });
+      }
+
+      function getFilteredNotes() {
+        const q = searchQuery.trim().toLowerCase();
+        return STICKY_NOTES.filter((note) => {
+          const matchesCat = activeCategory === "all" || note.category === activeCategory;
+          if (!matchesCat) return false;
+          if (!q) return true;
+          const haystack = `${note.title} ${note.subtitle} ${note.categoryLabel} ${note.pages} ${note.contentHtml}`
+            .replace(/<[^>]+>/g, " ")
+            .toLowerCase();
+          return haystack.includes(q);
+        });
+      }
+
+      function renderNotesGrid() {
+        currentFilteredNotes = getFilteredNotes();
+        const grid = document.getElementById("notesGrid");
+        const empty = document.getElementById("emptyState");
+        const countLabel = document.getElementById("visibleCountLabel");
+        const studiedLabel = document.getElementById("studiedCountLabel");
+
+        countLabel.textContent = `Showing ${currentFilteredNotes.length} of ${STICKY_NOTES.length} sticky notes`;
+        studiedLabel.textContent = `${studiedIds.size} / ${STICKY_NOTES.length} studied`;
+
+        if (currentFilteredNotes.length === 0) {
+          grid.innerHTML = "";
+          empty.classList.remove("hidden");
+          return;
+        }
+        empty.classList.add("hidden");
+
+        grid.innerHTML = currentFilteredNotes
+          .map((note, idx) => {
+            const isStudied = studiedIds.has(note.id);
+            return `
+              <article
+                data-note-index="${idx}"
+                class="sticky-card ${note.color} ${note.tilt} p-5 pt-7"
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="category-pill px-2.5 py-0.5 rounded-full text-[11px] font-bold">
+                      ${escapeHtml(note.categoryLabel)}
+                    </span>
+                    <span class="text-[11px] font-semibold text-slate-600">
+                      ${escapeHtml(note.pages)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    data-study-id="${note.id}"
+                    title="Toggle studied status"
+                    class="study-toggle-btn px-2 py-0.5 rounded-md text-[11px] font-bold border transition cursor-pointer ${
+                      isStudied
+                        ? "bg-emerald-600 text-white border-emerald-700"
+                        : "bg-white/75 hover:bg-white text-slate-700 border-slate-900/15"
+                    }"
+                  >
+                    ${isStudied ? "✓ Studied" : "Study"}
+                  </button>
+                </div>
+
+                <h3 class="text-lg font-extrabold text-slate-900 mt-2.5 leading-snug">
+                  ${escapeHtml(note.title)}
+                </h3>
+                <p class="font-hand text-lg text-slate-700 font-bold leading-tight mt-0.5">
+                  ${escapeHtml(note.subtitle)}
+                </p>
+
+                <div class="note-body ${expandAllInGrid ? "" : "compact-mode"} mt-3 text-xs sm:text-[13px] text-slate-800 space-y-2">
+                  ${note.contentHtml}
+                </div>
+
+                <div class="mt-4 pt-2.5 border-t border-slate-900/10 flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-semibold text-slate-600">
+                    Click card to focus &amp; expand
+                  </span>
+                  <button
+                    type="button"
+                    data-focus-index="${idx}"
+                    class="focus-open-btn px-3 py-1 rounded-lg text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white shadow-2xs transition cursor-pointer"
+                  >
+                    Focus Card ⤢
+                  </button>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+
+        syncAnswerVisibility();
+        attachCardInteractions();
+      }
+
+      function syncAnswerVisibility() {
+        document.querySelectorAll(".answer-reveal-box").forEach((box) => {
+          const btn = document.querySelector(`[data-reveal-id="${box.id}"]`);
+          if (allAnswersRevealed || box.dataset.manualOpen === "true") {
+            box.classList.remove("hidden");
+            if (btn) btn.textContent = "Hide Answer";
+          } else {
+            box.classList.add("hidden");
+            if (btn) btn.textContent = btn.textContent.replace(/^Hide/, "Show");
+          }
+        });
+      }
+
+      function attachCardInteractions() {
+        // Reveal individual question/marking-guide answers without triggering modal
+        document.querySelectorAll(".reveal-ans-btn").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const targetId = btn.getAttribute("data-reveal-id");
+            const box = document.getElementById(targetId);
+            if (!box) return;
+            const isHidden = box.classList.contains("hidden");
+            if (isHidden) {
+              box.classList.remove("hidden");
+              box.dataset.manualOpen = "true";
+              btn.textContent = "Hide Answer";
+            } else {
+              box.classList.add("hidden");
+              box.dataset.manualOpen = "false";
+              btn.textContent = targetId.includes("-sa")
+                ? "Show Marking Guide Answer"
+                : "Show Answer & Explanation";
+            }
+          });
+        });
+
+        // Toggle studied badge without opening modal
+        document.querySelectorAll(".study-toggle-btn").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const id = btn.getAttribute("data-study-id");
+            if (studiedIds.has(id)) {
+              studiedIds.delete(id);
+            } else {
+              studiedIds.add(id);
+            }
+            saveStudiedIds();
+            renderNotesGrid();
+            if (spotlightIndex !== -1) updateSpotlightStudiedButton();
+          });
+        });
+
+        // Open Focus Spotlight when clicking card or Focus Card button
+        document.querySelectorAll("#notesGrid .sticky-card").forEach((card) => {
+          card.addEventListener("click", (e) => {
+            if (
+              e.target.closest("button") ||
+              e.target.closest("a") ||
+              window.getSelection().toString().length > 0
+            ) {
+              const focusBtn = e.target.closest(".focus-open-btn");
+              if (!focusBtn) return;
+            }
+            const idx = Number(card.getAttribute("data-note-index"));
+            openSpotlight(idx);
+          });
+        });
+
+        document.querySelectorAll(".focus-open-btn").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const idx = Number(btn.getAttribute("data-focus-index"));
+            openSpotlight(idx);
+          });
+        });
+      }
+
+      // Focus Spotlight Modal Logic
+      function openSpotlight(index) {
+        if (index < 0 || index >= currentFilteredNotes.length) return;
+        spotlightIndex = index;
+        const note = currentFilteredNotes[spotlightIndex];
+        const modal = document.getElementById("focusModal");
+        const card = document.getElementById("spotlightCard");
+
+        // Swap note palette classes cleanly
+        card.className = `w-full max-w-4xl max-h-[90vh] rounded-2xl shadow-2xl border border-slate-900/15 flex flex-col overflow-hidden transition-all ${note.color}`;
+
+        document.getElementById("spotlightCategory").textContent = note.categoryLabel;
+        document.getElementById("spotlightPages").textContent = note.pages;
+        document.getElementById("spotlightPosition").textContent = `Card ${spotlightIndex + 1} of ${currentFilteredNotes.length}`;
+        document.getElementById("spotlightTitle").textContent = note.title;
+        document.getElementById("spotlightSubtitle").textContent = note.subtitle;
+
+        const bodyContainer = document.getElementById("spotlightContent");
+        bodyContainer.innerHTML = note.contentHtml;
+
+        // Add Copy buttons to code blocks inside spotlight
+        bodyContainer.querySelectorAll("pre.note-code").forEach((pre) => {
+          const wrapper = document.createElement("div");
+          wrapper.className = "relative group";
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.textContent = "Copy Code";
+          copyBtn.className =
+            "mt-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 cursor-pointer";
+          copyBtn.addEventListener("click", () => copyTextFallback(pre.textContent));
+          pre.parentNode.insertBefore(wrapper, pre);
+          wrapper.appendChild(pre);
+          wrapper.appendChild(copyBtn);
+        });
+
+        // Wire answer toggles inside spotlight
+        bodyContainer.querySelectorAll(".reveal-ans-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const targetId = btn.getAttribute("data-reveal-id");
+            const box = document.getElementById(targetId);
+            if (!box) return;
+            const isHidden = box.classList.contains("hidden");
+            if (isHidden) {
+              box.classList.remove("hidden");
+              box.dataset.manualOpen = "true";
+              btn.textContent = "Hide Answer";
+            } else {
+              box.classList.add("hidden");
+              box.dataset.manualOpen = "false";
+              btn.textContent = targetId.includes("-sa")
+                ? "Show Marking Guide Answer"
+                : "Show Answer & Explanation";
+            }
+            syncAnswerVisibility();
+          });
+        });
+
+        syncAnswerVisibility();
+        updateSpotlightStudiedButton();
+
+        document.getElementById("prevCardBtn").disabled = spotlightIndex === 0;
+        document.getElementById("prevCardBtn").classList.toggle("opacity-40", spotlightIndex === 0);
+        document.getElementById("nextCardBtn").disabled =
+          spotlightIndex === currentFilteredNotes.length - 1;
+        document.getElementById("nextCardBtn").classList.toggle(
+          "opacity-40",
+          spotlightIndex === currentFilteredNotes.length - 1
+        );
+
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        document.body.style.overflow = "hidden";
+        bodyContainer.scrollTop = 0;
+      }
+
+      function updateSpotlightStudiedButton() {
+        const note = currentFilteredNotes[spotlightIndex];
+        if (!note) return;
+        const btn = document.getElementById("spotlightStudiedBtn");
+        const isStudied = studiedIds.has(note.id);
+        btn.textContent = isStudied ? "✓ Marked Studied" : "Mark as Studied";
+        btn.className = isStudied
+          ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-700 transition cursor-pointer"
+          : "px-3 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-emerald-50 text-slate-800 border border-stone-300 transition cursor-pointer";
+      }
+
+      function closeSpotlight() {
+        const modal = document.getElementById("focusModal");
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+        spotlightIndex = -1;
+        document.body.style.overflow = "";
+        renderNotesGrid();
+      }
+
+      // Global Controls
+      document.getElementById("searchInput").addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        document.getElementById("clearSearchBtn").classList.toggle("hidden", !searchQuery);
+        renderNotesGrid();
+      });
+
+      document.getElementById("clearSearchBtn").addEventListener("click", () => {
+        const input = document.getElementById("searchInput");
+        input.value = "";
+        searchQuery = "";
+        document.getElementById("clearSearchBtn").classList.add("hidden");
+        renderNotesGrid();
+        input.focus();
+      });
+
+      document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+        activeCategory = "all";
+        searchQuery = "";
+        document.getElementById("searchInput").value = "";
+        document.getElementById("clearSearchBtn").classList.add("hidden");
+        renderCategoryTabs();
+        renderNotesGrid();
+      });
+
+      document.getElementById("toggleExpandAllBtn").addEventListener("click", (e) => {
+        expandAllInGrid = !expandAllInGrid;
+        e.target.textContent = expandAllInGrid ? "Compact Cards" : "Expand All Cards";
+        renderNotesGrid();
+      });
+
+      document.getElementById("toggleAllAnswersBtn").addEventListener("click", (e) => {
+        allAnswersRevealed = !allAnswersRevealed;
+        document.querySelectorAll(".answer-reveal-box").forEach((box) => {
+          box.dataset.manualOpen = allAnswersRevealed ? "true" : "false";
+        });
+        e.target.textContent = allAnswersRevealed ? "Hide All Exam Answers" : "Reveal All Exam Answers";
+        syncAnswerVisibility();
+      });
+
+      document.getElementById("resetProgressBtn").addEventListener("click", () => {
+        studiedIds.clear();
+        saveStudiedIds();
+        renderNotesGrid();
+        if (spotlightIndex !== -1) updateSpotlightStudiedButton();
+        showToast("Studied progress reset.");
+      });
+
+      document.getElementById("closeSpotlightBtn").addEventListener("click", closeSpotlight);
+      document.getElementById("focusModal").addEventListener("click", (e) => {
+        if (e.target.id === "focusModal") closeSpotlight();
+      });
+
+      document.getElementById("prevCardBtn").addEventListener("click", () => {
+        if (spotlightIndex > 0) openSpotlight(spotlightIndex - 1);
+      });
+
+      document.getElementById("nextCardBtn").addEventListener("click", () => {
+        if (spotlightIndex < currentFilteredNotes.length - 1) openSpotlight(spotlightIndex + 1);
+      });
+
+      document.getElementById("spotlightStudiedBtn").addEventListener("click", () => {
+        const note = currentFilteredNotes[spotlightIndex];
+        if (!note) return;
+        if (studiedIds.has(note.id)) {
+          studiedIds.delete(note.id);
+        } else {
+          studiedIds.add(note.id);
+        }
+        saveStudiedIds();
+        updateSpotlightStudiedButton();
+        renderNotesGrid();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (spotlightIndex === -1) return;
+        if (e.key === "Escape") {
+          closeSpotlight();
+        } else if (e.key === "ArrowLeft" && spotlightIndex > 0) {
+          openSpotlight(spotlightIndex - 1);
+        } else if (e.key === "ArrowRight" && spotlightIndex < currentFilteredNotes.length - 1) {
+          openSpotlight(spotlightIndex + 1);
+        }
+      });
+
+      // Initial Render
+      renderCategoryTabs();
+      renderNotesGrid();
+    })();
+  </script>
+</body>
+</html>
